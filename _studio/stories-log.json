@@ -278,5 +278,75 @@
   "photo": "255",
   "img": "/_blob/bd57c46ed270758acff2787f667ce1b3",
   "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s29",
+  "date": "2026-12-08",
+  "label": "Tue 8 Dec",
+  "time": "8:30am",
+  "hook": "Let’s find what suits you.",
+  "photo": "33",
+  "img": "/_blob/31ec3933709169328e1612cd9e25b9c6",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s30",
+  "date": "2026-12-09",
+  "label": "Wed 9 Dec",
+  "time": "8:30am",
+  "hook": "A gentle place to start.",
+  "photo": "171",
+  "img": "/_blob/c576a8f95efc8d88e07c4c2d5120df9c",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s31",
+  "date": "2026-12-10",
+  "label": "Thu 10 Dec",
+  "time": "8:30am",
+  "hook": "Take a moment for your skin.",
+  "photo": "273",
+  "img": "/_blob/50f257e6966b83dbc4fbf0d526208d11",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s32",
+  "date": "2026-12-11",
+  "label": "Fri 11 Dec",
+  "time": "8:30am",
+  "hook": "Some calm in a busy season.",
+  "photo": "clinic-wall",
+  "img": "/_blob/5479febc7051c981acc5486becf2858b",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s33",
+  "date": "2026-12-12",
+  "label": "Sat 12 Dec",
+  "time": "8:30am",
+  "hook": "Come and say hello.",
+  "photo": "57",
+  "img": "/_blob/7987db1033474c6261153c6bcfa7913c",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s34",
+  "date": "2026-12-13",
+  "label": "Sun 13 Dec",
+  "time": "8:30am",
+  "hook": "Your skin has a story. We’d love to hear it.",
+  "photo": "152",
+  "img": "/_blob/394ccb499641b065a76e50c962f95414",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s35",
+  "date": "2026-12-14",
+  "label": "Mon 14 Dec",
+  "time": "8:30am",
+  "hook": "Questions first, always.",
+  "photo": "261",
+  "img": "/_blob/c74508c427f3e748b0e1eaaa03c890a0",
+  "status": "Scheduled in Buffer"
  }
 ]
