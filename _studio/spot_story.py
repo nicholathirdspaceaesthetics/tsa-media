@@ -3,7 +3,9 @@
 Usage: python3 _studio/spot_story.py '<json>'   (run from the repo root)
 json: {"id": "...", "kind": "open" (default) or "taken", "service": "led|needling|skin_consult|aesthetic_consult|glassifier",
        "date": "YYYY-MM-DD" (the appointment), "time": "HH:MM" (24h), "today": "YYYY-MM-DD" (Brisbane, when posting),
-       "photo": "<n>" (optional), "design": "choc|cream|phototop" (optional), "hook": "<html>" (optional)}
+       "photo": "<n>" (optional), "design": "choc|cream|phototop" (optional), "hook": "<html>" (optional),
+       "slots": [{"date": "YYYY-MM-DD", "time": "HH:MM"}, ...] (optional: several openings in one story; the first date's
+       times go on the band's main line, later dates as smaller lines under it; "date"/"time" are then ignored)}
 Writes stories/spot-<id>.jpg (taken: stories/spot-<id>-taken.jpg), appends to _studio/spots-log.json, prints the path and the story's words.
 Photos must already be in ph/<n>.jpg (see PLAYBOOK "Daily stories").
 
@@ -83,13 +85,14 @@ def pick_hook(service, entries):
 
 def plain(h): return h.replace("<i>", "").replace("</i>", "").replace("&#8217;", "'")
 
-def html(design, kicker, when_line, hook, sub, cta, photo, taken):
+def html(design, kicker, when_line, hook, sub, cta, photo, taken, extra=""):
     c = PAL[design]
     ff = "".join(f"@font-face{{font-family:P;font-weight:{w};font-style:{s};src:url(data:font/woff2;base64,{b64(FONTS / f'poppins-latin-{w}-{s}.woff2')})}}"
                  for w in (300, 600, 800) for s in ("normal", "italic"))
     img = f"url(data:image/jpeg;base64,{b64(ROOT / f'ph/{photo}.jpg')})"
     top = design == "phototop"
     band_top, hook_top = (560, 860) if top else (250, 640)
+    if extra: hook_top += 60 * extra.count('class="x"')
     photo_css = (f"left:0;right:0;top:0;height:640px;border-radius:0;background:linear-gradient(180deg,rgba(0,0,0,0) 60%,rgba(46,31,17,.9)),{img} 50% 40%/cover"
                  if top else f"left:96px;right:96px;bottom:120px;height:400px;border-radius:28px;background:{img} 50% 44%/cover")
     stamp = (f'<div class="stamp">Booked</div>' if taken else "")
@@ -100,6 +103,7 @@ body{{width:1080px;height:1920px;overflow:hidden;font-family:P;background:{c['bg
 .tag{{position:absolute;left:-40px;right:-40px;top:{band_top}px;transform:rotate(-7deg);background:{c['band']};color:{c['bandink']};padding:34px 0 38px 130px;box-shadow:0 18px 40px rgba(0,0,0,.25);z-index:2}}
 .tag .k{{font-size:26px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:{c['kick']}}}
 .tag .d{{font-size:54px;font-weight:600;line-height:1.1;margin-top:8px}}
+.tag .x{{font-size:36px;font-weight:300;line-height:1.25;margin-top:10px}}
 .main{{overflow:hidden;position:absolute;left:96px;right:80px;top:{hook_top}px;bottom:{'260' if top else '560'}px;display:flex;flex-direction:column}}
 .hook{{font-size:172px;line-height:.98;font-weight:800;letter-spacing:-.02em;{'opacity:.3;' if taken else ''}}}
 .hook i{{font-weight:300;font-style:italic;color:{c['it']}}}
@@ -109,7 +113,7 @@ body{{width:1080px;height:1920px;overflow:hidden;font-family:P;background:{c['bg
   color:{c['stampink']};background:{c['stamp']};padding:10px 70px 18px;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.35);z-index:4}}
 </style></head><body>
 <div class="ph"></div>
-<div class="tag"><div class="k">{kicker}</div><div class="d">{when_line}</div></div>
+<div class="tag"><div class="k">{kicker}</div><div class="d"{' style="font-size:46px"' if extra or ' or ' in when_line else ''}>{when_line}</div>{extra}</div>
 <div class="main"><div class="hook" id="hook">{hook}</div><div class="sub">{sub}</div><div class="cta">{cta}</div></div>
 {stamp}
 </body></html>"""
@@ -119,11 +123,26 @@ def main(arg):
     sub, label, _ = SERVICES[a["service"]]
     taken = a.get("kind") == "taken"
     entries = log_entries()
-    d = datetime.date.fromisoformat(a["date"]); today = datetime.date.fromisoformat(a["today"])
+    d = datetime.date.fromisoformat(a.get("date") or a["slots"][0]["date"]); today = datetime.date.fromisoformat(a["today"])
     gap = (d - today).days
-    hh, mm = map(int, a["time"].split(":"))
-    t = f"{(hh % 12) or 12}{':%02d' % mm if mm else ''}{'am' if hh < 12 else 'pm'}"
-    day = f"{d.strftime('%A')} {d.day} {d.strftime('%B')}"
+    def fmt(tm):
+        hh, mm = map(int, tm.split(":"))
+        return f"{(hh % 12) or 12}{':%02d' % mm if mm else ''}{'am' if hh < 12 else 'pm'}"
+    def dayname(dd): return f"{dd.strftime('%A')} {dd.day} {dd.strftime('%B')}"
+    extra, extra_words = "", ""
+    if a.get("slots"):
+        groups = {}
+        for sl in sorted(a["slots"], key=lambda x: (x["date"], x["time"])): groups.setdefault(sl["date"], []).append(fmt(sl["time"]))
+        dates = list(groups)
+        d = datetime.date.fromisoformat(dates[0]); gap = (d - today).days
+        a["date"], a["time"] = dates[0], sorted(x["time"] for x in a["slots"] if x["date"] == dates[0])[0]
+        t = " or ".join(groups[dates[0]])
+        for k in dates[1:]:
+            line = f"Also {dayname(datetime.date.fromisoformat(k))}, {' or '.join(groups[k])}"
+            extra += f'<div class="x">{line}</div>'; extra_words += f" {line}."
+    else:
+        t = fmt(a["time"])
+    day = dayname(d)
     when_line = f"{day}, <b style='font-weight:800'>{t}</b>"
     if taken:
         orig = next((e for e in reversed(entries) if e.get("id") == a["id"] and e.get("kind") == "open"), {})
@@ -137,20 +156,20 @@ def main(arg):
         hook = a.get("hook") or pick_hook(a["service"], entries)
         kicker = "Opened up for today" if gap == 0 else "Opened up for tomorrow" if gap == 1 else "Just opened up"
         sub_line, cta = sub, "Book through the link in our bio."
-        words = f"{kicker}. {day}, {t}. {plain(hook)} {sub} Book through the link in our bio."
+        words = f"{kicker}. {day}, {t}.{extra_words} {plain(hook)} {sub} Book through the link in our bio."
     photo = a.get("photo") or pick_photo()
     sid = "spot-" + a["id"] + ("-taken" if taken else "")
     tmp = ROOT / "_studio/_spot_tmp"; tmp.mkdir(exist_ok=True)
     png = tmp / f"{sid}.png"
     with sync_playwright() as p:
         br = p.chromium.launch(); pg = br.new_page(viewport={"width": 1080, "height": 1920})
-        pg.set_content(html(design, kicker, when_line, hook, sub_line, cta, photo, taken))
+        pg.set_content(html(design, kicker, when_line, hook, sub_line, cta, photo, taken, extra))
         pg.evaluate(FIT); pg.wait_for_timeout(300)
         pg.screenshot(path=str(png)); br.close()
     out = ROOT / "stories" / f"{sid}.jpg"
     Image.open(png).convert("RGB").save(out, quality=90)
     entries.append({"id": a["id"], "kind": "taken" if taken else "open", "date": a["today"], "service": a["service"],
-                    "slot": f"{a['date']} {a['time']}", "photo": photo, "design": design, "hook": hook, "words": words})
+                    "slot": "; ".join(f"{x['date']} {x['time']}" for x in a["slots"]) if a.get("slots") else f"{a['date']} {a['time']}", "photo": photo, "design": design, "hook": hook, "words": words})
     LOG.write_text(json.dumps(entries, indent=1))
     print(out)
     print(words)
