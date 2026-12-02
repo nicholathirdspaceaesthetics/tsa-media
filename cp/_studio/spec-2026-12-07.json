@@ -1,0 +1,520 @@
+[
+ {
+  "id": "cptt06",
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "26",
+    "pos": "50% 30%",
+    "eyebrow": "Teacher Training · January 2027",
+    "h": "Teacher Training: <span class='lt'>Mat or Reformer first?</span>",
+    "hs": 88,
+    "body": [
+     "Two modules, or both. Swipe."
+    ]
+   },
+   {
+    "kind": "text-ltan",
+    "eyebrow": "Pathway one",
+    "h": "Mat + Anatomy. <span class='lt'>15 to 16 January.</span>",
+    "hs": 88,
+    "body": [
+     "$1,500. Blended learning: online study, plus in-person training days and in-studio hours here at Club Pilates Sippy Downs."
+    ]
+   },
+   {
+    "kind": "text-light",
+    "eyebrow": "Pathway two",
+    "h": "Reformer + <span class='lt'>Special Populations.</span>",
+    "hs": 88,
+    "body": [
+     "$3,000. Also starts in January 2027, with the same mix of online study, training days and in-studio hours."
+    ]
+   },
+   {
+    "kind": "split",
+    "img": "161",
+    "pos": "50% 8%",
+    "frac": 0.62,
+    "panel": "ltan",
+    "eyebrow": "Or both",
+    "h": "Combined: <span class='lt'>$4,500.</span>",
+    "hs": 80,
+    "body": [
+     "Mat + Anatomy and Reformer + Special Populations together."
+    ],
+    "nologo": true,
+    "pt": 56,
+    "bs": 31
+   },
+   {
+    "kind": "text-blue",
+    "eyebrow": "So, which first?",
+    "h": "There's no one <span class='lt'>right answer.</span>",
+    "hs": 92,
+    "body": [
+     "It depends on what you'd like to teach and how training fits around your life. Tell us a bit about you and we'll talk it through."
+    ],
+    "cta": "Starts January 2027. Send us a DM or find Teacher Training in our link in bio.",
+    "cs": 25
+   }
+  ]
+ },
+ {
+  "id": "2026-12-07-am",
+  "story": true,
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "169",
+    "pos": "50% 30%",
+    "textpos": "bottom",
+    "eyebrow": "Fresh week",
+    "h": "A new week is a good week <span class='lt'>to try something new.</span>",
+    "hs": 86,
+    "body": [
+     "Book through the link in bio."
+    ],
+    "pill": "Free intro class",
+    "nofoot": true,
+    "p": 96
+   }
+  ]
+ },
+ {
+  "id": "2026-12-07-mid",
+  "story": true,
+  "slides": [
+   {
+    "kind": "text-light",
+    "eyebrow": "Studio note",
+    "h": "Packing your bag? <span class='lt'>Don't forget the grip socks.</span>",
+    "hs": 100,
+    "body": [
+     "They're required in every class. If you need a pair, we sell them at the front desk."
+    ],
+    "align": "center",
+    "nofoot": true,
+    "mpos": "right:-430px;top:-330px",
+    "ms": 1200
+   }
+  ]
+ },
+ {
+  "id": "2026-12-07-pm",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "254",
+    "pos": "50% 40%",
+    "frac": 0.48,
+    "panel": "ltan",
+    "eyebrow": "Class spotlight",
+    "h": "Level 2.5 Mastery: <span class='lt'>for the detail-lovers.</span>",
+    "hs": 92,
+    "body": [
+     "Our most advanced level, all about precision. Needs Level 2 experience and your instructor's go-ahead."
+    ],
+    "cta": "Find it on the schedule, link in bio.",
+    "nofoot": true
+   }
+  ]
+ },
+ {
+  "id": "2026-12-08-am",
+  "story": true,
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "240",
+    "pos": "50% 35%",
+    "textpos": "bottom",
+    "eyebrow": "Never been?",
+    "h": "You don't need to be fit <span class='lt'>to start. Just curious.</span>",
+    "hs": 86,
+    "body": [
+     "Book through the link in bio."
+    ],
+    "pill": "Free intro class",
+    "nofoot": true,
+    "p": 96
+   }
+  ]
+ },
+ {
+  "id": "2026-12-08-mid",
+  "story": true,
+  "slides": [
+   {
+    "kind": "text-ltan",
+    "eyebrow": "Meet the equipment",
+    "h": "The box. <span class='lt'>Small, and it changes everything.</span>",
+    "hs": 100,
+    "body": [
+     "Lying, sitting or kneeling on the box changes how an exercise works. Your instructor sets it up with you."
+    ],
+    "align": "center",
+    "nofoot": true,
+    "mpos": "right:-430px;top:-330px",
+    "ms": 1200
+   }
+  ]
+ },
+ {
+  "id": "2026-12-08-pm",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "6",
+    "pos": "50% 50%",
+    "frac": 0.48,
+    "panel": "ltan",
+    "eyebrow": "Class spotlight",
+    "h": "Reformer Flow: <span class='lt'>find your rhythm.</span>",
+    "hs": 92,
+    "body": [
+     "Reformer-based Pilates with a contemporary flow. Suits anyone who likes a class that keeps moving."
+    ],
+    "cta": "Find it on the schedule, link in bio.",
+    "nofoot": true
+   }
+  ]
+ },
+ {
+  "id": "2026-12-09-am",
+  "story": true,
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "209",
+    "pos": "50% 30%",
+    "textpos": "bottom",
+    "eyebrow": "Midweek",
+    "h": "Halfway through the week. <span class='lt'>Your first class could be next.</span>",
+    "hs": 86,
+    "body": [
+     "Book through the link in bio."
+    ],
+    "pill": "Free intro class",
+    "nofoot": true,
+    "p": 96
+   }
+  ]
+ },
+ {
+  "id": "2026-12-09-mid",
+  "story": true,
+  "slides": [
+   {
+    "kind": "text-blue",
+    "eyebrow": "How levels work",
+    "h": "Level 1 is never <span class='lt'>a step backwards.</span>",
+    "hs": 100,
+    "body": [
+     "Foundations is where the detail lives, and you can come back to it whenever you like."
+    ],
+    "align": "center",
+    "nofoot": true,
+    "mpos": "right:-430px;top:-330px",
+    "ms": 1200
+   }
+  ]
+ },
+ {
+  "id": "2026-12-09-pm",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "8",
+    "pos": "50% 85%",
+    "frac": 0.48,
+    "panel": "ltan",
+    "eyebrow": "Class spotlight",
+    "h": "Level 1 Foundations: <span class='lt'>the best place to begin.</span>",
+    "hs": 92,
+    "body": [
+     "The equipment, the basics and plenty of options. Suits new members and anyone refreshing their technique."
+    ],
+    "cta": "Find it on the schedule, link in bio.",
+    "nofoot": true
+   }
+  ]
+ },
+ {
+  "id": "2026-12-10-am",
+  "story": true,
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "97",
+    "pos": "50% 30%",
+    "textpos": "bottom",
+    "eyebrow": "Our instructors",
+    "h": "An instructor shows you <span class='lt'>every step of the way.</span>",
+    "hs": 86,
+    "body": [
+     "Book through the link in bio."
+    ],
+    "pill": "Free intro class",
+    "nofoot": true,
+    "p": 96
+   }
+  ]
+ },
+ {
+  "id": "2026-12-10-mid",
+  "story": true,
+  "slides": [
+   {
+    "kind": "text-light",
+    "eyebrow": "First class tip",
+    "h": "Bring a water bottle. <span class='lt'>That's the kit list.</span>",
+    "hs": 100,
+    "body": [
+     "Plus grip socks and clothes you can move in. We'll take care of the rest."
+    ],
+    "align": "center",
+    "nofoot": true,
+    "mpos": "right:-520px;bottom:-420px",
+    "ms": 1200
+   }
+  ]
+ },
+ {
+  "id": "2026-12-10-pm",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "50",
+    "pos": "50% 90%",
+    "frac": 0.48,
+    "panel": "ltan",
+    "eyebrow": "Class spotlight",
+    "h": "Restore: <span class='lt'>a slower class, on purpose.</span>",
+    "hs": 92,
+    "body": [
+     "Myofascial release on the equipment, working into tight, tired muscles. Suits anyone who wants a slower pace."
+    ],
+    "cta": "Find it on the schedule, link in bio.",
+    "nofoot": true
+   }
+  ]
+ },
+ {
+  "id": "2026-12-11-am",
+  "story": true,
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "64",
+    "pos": "50% 50%",
+    "textpos": "bottom",
+    "eyebrow": "First-timers",
+    "h": "Bring your grip socks. <span class='lt'>We'll bring the reformer.</span>",
+    "hs": 86,
+    "body": [
+     "Book through the link in bio."
+    ],
+    "pill": "Free intro class",
+    "nofoot": true,
+    "p": 96
+   }
+  ]
+ },
+ {
+  "id": "2026-12-11-mid",
+  "story": true,
+  "slides": [
+   {
+    "kind": "text-ltan",
+    "eyebrow": "Fully equipped",
+    "h": "The reformer is just <span class='lt'>the beginning.</span>",
+    "hs": 100,
+    "body": [
+     "Our classes use Wunda chairs and springboards too. It's why we call ourselves a fully equipped Pilates studio."
+    ],
+    "align": "center",
+    "nofoot": true,
+    "mpos": "right:-430px;top:-330px",
+    "ms": 1200
+   }
+  ]
+ },
+ {
+  "id": "2026-12-11-pm",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "41",
+    "pos": "50% 50%",
+    "frac": 0.48,
+    "panel": "ltan",
+    "eyebrow": "Class spotlight",
+    "h": "Level 1.5 Progression: <span class='lt'>build on the basics.</span>",
+    "hs": 92,
+    "body": [
+     "More complex movement and stability work. Suits you once Level 1 feels familiar."
+    ],
+    "cta": "Find it on the schedule, link in bio.",
+    "nofoot": true
+   }
+  ]
+ },
+ {
+  "id": "2026-12-12-am",
+  "story": true,
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "171",
+    "pos": "50% 35%",
+    "textpos": "bottom",
+    "eyebrow": "Saturday morning",
+    "h": "Spend a Saturday <span class='lt'>on the reformer.</span>",
+    "hs": 86,
+    "body": [
+     "Book through the link in bio."
+    ],
+    "pill": "Free intro class",
+    "nofoot": true,
+    "p": 96
+   }
+  ]
+ },
+ {
+  "id": "2026-12-12-mid",
+  "story": true,
+  "slides": [
+   {
+    "kind": "text-blue",
+    "eyebrow": "How to book",
+    "h": "Booking an intro class <span class='lt'>takes a minute.</span>",
+    "hs": 100,
+    "body": [
+     "Find the link in bio, choose a time that suits you, and we'll see you there."
+    ],
+    "align": "center",
+    "nofoot": true,
+    "mpos": "right:-520px;bottom:-420px",
+    "ms": 1200
+   }
+  ]
+ },
+ {
+  "id": "2026-12-12-pm",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "123",
+    "pos": "50% 40%",
+    "frac": 0.48,
+    "panel": "ltan",
+    "eyebrow": "Class spotlight",
+    "h": "The Wunda chair: <span class='lt'>small, steady, strong.</span>",
+    "hs": 92,
+    "body": [
+     "Balance, strength and control on a small footprint. Suits anyone who enjoys a challenge."
+    ],
+    "cta": "Find it in our classes, link in bio.",
+    "nofoot": true
+   }
+  ]
+ },
+ {
+  "id": "2026-12-13-am",
+  "story": true,
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "3",
+    "pos": "50% 45%",
+    "textpos": "bottom",
+    "eyebrow": "Looking ahead",
+    "h": "Start next week <span class='lt'>with a free class.</span>",
+    "hs": 86,
+    "body": [
+     "Book through the link in bio."
+    ],
+    "pill": "Free intro class",
+    "nofoot": true,
+    "p": 96
+   }
+  ]
+ },
+ {
+  "id": "2026-12-13-mid",
+  "story": true,
+  "slides": [
+   {
+    "kind": "text-light",
+    "eyebrow": "What to wear",
+    "h": "Leggings or shorts? <span class='lt'>Either works.</span>",
+    "hs": 100,
+    "body": [
+     "Wear something comfortable you can move freely in, and bring grip socks. That's it."
+    ],
+    "align": "center",
+    "nofoot": true,
+    "mpos": "right:-430px;top:-330px",
+    "ms": 1200
+   }
+  ]
+ },
+ {
+  "id": "2026-12-13-pm",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "17",
+    "pos": "50% 45%",
+    "frac": 0.48,
+    "panel": "ltan",
+    "eyebrow": "Class spotlight",
+    "h": "Level 2 Evolution: <span class='lt'>pick up the pace.</span>",
+    "hs": 92,
+    "body": [
+     "Faster and more challenging. Needs Level 1.5 experience and your instructor's go-ahead."
+    ],
+    "cta": "Find it on the schedule, link in bio.",
+    "nofoot": true
+   }
+  ]
+ },
+ {
+  "id": "2026-12-09-tt",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "14",
+    "pos": "50% 50%",
+    "frac": 0.45,
+    "panel": "blue",
+    "eyebrow": "Teacher Training",
+    "h": "Online study. <span class='lt'>Real studio days.</span>",
+    "hs": 92,
+    "body": [
+     "Blended learning: study online, then train in person at Club Pilates Sippy Downs.",
+     "Send us a DM or find Teacher Training in our link in bio."
+    ],
+    "pill": "Starts January 2027",
+    "nofoot": true
+   }
+  ]
+ }
+]
