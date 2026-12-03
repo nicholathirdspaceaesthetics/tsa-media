@@ -168,7 +168,7 @@ details summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var
 
         <div class="panel">
           <h2>3. Send it</h2>
-          <p class="note" id="sendNote">Claude builds new requests at 10am and 3pm on weekdays. Nichola can also build one straight away from her Claude chat.</p>
+          <p class="note" id="sendNote">Claude builds new requests at about 9:45am and 2:45pm on weekdays. Nichola can also build one straight away from her Claude chat.</p>
           <div class="btns"><button class="primary" id="sendBtn" type="button">Ask Claude to build it</button><button type="button" id="clearBtn">Start again</button></div>
           <p class="note" id="sendMsg" role="status"></p>
         </div>
@@ -361,7 +361,7 @@ const STICKERS = /*STICKERS*/;
       const media = d && d.url ? `<video src="${E(d.url)}" ${d.cover ? `poster="${E(d.cover)}"` : ""} controls playsinline preload="metadata"></video>` : (r.clips && r.clips[0] ? (/^video/.test(r.clips[0].type) ? `<video src="${E(r.clips[0].url)}" muted preload="metadata"></video>` : `<img src="${E(r.clips[0].url)}" alt="">`) : `<span style="padding:16px">Draft appears here</span>`);
       const did = d && d.did && d.did.length ? `<div style="display:grid;gap:6px"><b style="font-weight:500;font-size:14px">What Claude did${d.version ? ", version " + d.version : ""}</b><ul class="did">${d.did.map(x => `<li>${E(x)}</li>`).join("")}</ul></div>` : "";
       const brief = `<details><summary>The brief and effects</summary><div style="display:grid;gap:6px;padding-top:8px;font-size:14px">${r.hook ? `<p><b style="font-weight:500">Hook:</b> ${E(r.hook)}</p>` : ""}${r.brief ? `<p>${E(r.brief)}</p>` : ""}<p class="note">${E(r.type || "")} · ${E(r.format || "")} · ${E(r.music || "")} · ${E(r.voice || "")} · ${(r.clips || []).length} clips</p>${(r.effects || []).length ? `<ul class="did">${r.effects.map(e => `<li>Clip ${e.clip + 1}${e.at ? " at " + fmtT(e.at) : ""}: ${E(FX.LABEL[e.k])}${fxText(e) ? " · " + E(fxText(e)) : ""}</li>`).join("")}</ul>` : ""}</div></details>`;
-      const note = r.changeNote && r.status === "changes" ? `<p class="note">Changes asked: ${E(r.changeNote)}</p>` : "";
+      const note = (r.changeNote && r.status === "changes" ? `<p class="note">Changes asked: ${E(r.changeNote)}</p>` : "") + (r.note && r.status === "requested" ? `<p class="banner" style="margin:0">From Claude: ${E(r.note)}</p>` : "");
       let acts = "";
       if (can && r.status === "review") {
         acts = openChange[r.id]
