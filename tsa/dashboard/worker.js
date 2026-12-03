@@ -1664,6 +1664,7 @@ var APPS=[
  {k:'rs',n:'Schedule',tabs:['roster'],c:'#4f6a6b',g:'<rect x=\"4\" y=\"5.5\" width=\"16\" height=\"14\" rx=\"2.5\"/><path d=\"M4 10h16M8.5 3.5v4M15.5 3.5v4M8 14h3\"/>'},
  {k:'hr',n:'HR',tabs:['hr'],c:'#6b4f3a',g:'<circle cx=\"9\" cy=\"9\" r=\"2.6\"/><circle cx=\"16\" cy=\"10\" r=\"2.2\"/><path d=\"M4 18c.6-2.6 2.6-4 5-4s4.4 1.4 5 4M14.5 17.5c.4-1.7 1.6-2.7 3-2.7s2.6 1 3 2.6\"/>'},
  {k:'appr',n:'Social approvals',tabs:['_appr'],url:'https://claude.ai/artifact/JNmfyvwRN7Ugd4oshZ9BrF',c:'#7a5a3c',g:'<rect x=\"4.5\" y=\"4.5\" width=\"15\" height=\"15\" rx=\"4\"/><path d=\"M8.5 12.2l2.4 2.3 4.6-5\"/>'},
+{k:'scs',n:'Social Content Studio',tabs:['_scs'],url:'https://claude.ai/artifact/EK3nozdyXBq5EYfzeSZ1TD',c:'#9C6B43',g:'<rect x=\"5.5\" y=\"3.5\" width=\"13\" height=\"17\" rx=\"3\"/><path d=\"M10.5 9.6v4.8l4-2.4z\"/>'},
  {k:'stk',n:'Synergie stock',tabs:['stock'],c:'#8a6a45',g:'<rect x=\"7\" y=\"8.5\" width=\"10\" height=\"11.5\" rx=\"2\"/><path d=\"M9.5 8.5V5h5v3.5M7 13.5h10\"/>'},
  {k:'eod',n:'End of day',tabs:['eod'],c:'#3f342c',g:'<path d="M18 14.5A7 7 0 0 1 9.5 6a7 7 0 1 0 8.5 8.5z"/>'}
 ];
