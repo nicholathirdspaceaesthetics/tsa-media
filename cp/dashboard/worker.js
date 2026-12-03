@@ -1372,6 +1372,7 @@ meetings:'<svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4
 recurring:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>',
 history:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
 links:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>'};
+ICO.approvals=(ICO.links||'').split('<path')[0]+'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>';
 const icoEl=k=>{const s=document.createElement('span');s.className='ic-svg';s.innerHTML=ICO[k]||'';return s};
 function myOpenTasks(){const me=getWho();const open=(D.todos||[]).filter(t=>!t.done&&!t.removed);return me?open.filter(t=>t.owner===me).length:open.filter(t=>t.due&&t.due<new Date(Date.now()+10*3600e3).toISOString().slice(0,10)).length}
 function reviewCount(){const s=D.summary;return s&&s.members?s.members.review:0}
@@ -1381,6 +1382,7 @@ const APPS=[
 {k:'checklists',n:'Checklists',c:'#4E6A80'},
 {k:'sales',n:'Sales',c:'#3F6FAE',badge:()=>typeof dueCount==='function'?dueCount():0},
 {k:'marketing',n:'Marketing',c:'#6E9CC9'},
+{k:'approvals',n:'Social approvals',c:'#4F9FB0',href:'https://claude.ai/artifact/BhzZ3Rfof5rx6yb5s6Xuxu',ext:true},
 {k:'grassroots',n:'Grassroots',c:'#3E8A87'},
 {k:'finance',n:'Financials',c:'#3B5877'},
 {k:'studio',n:'Studio today',c:'#5FA3AA'},
@@ -1392,7 +1394,7 @@ const APPS=[
 function appsCard(){
 return $('div',{class:'card wide hcard',id:'apps'},$('h2',{class:'big2'},'Studio applications'),
 $('div',{class:'apps'},APPS.map(a=>{const b=a.badge?a.badge():0;
-return $('a',{class:'app',href:a.href||('#'+a.k)},$('span',{class:'ic',style:'background:'+a.c},icoEl(a.k)),b?$('span',{class:'bd','aria-label':b+' waiting'},String(b)):null,$('span',{},a.n))})));
+return $('a',Object.assign({class:'app',href:a.href||('#'+a.k)},a.ext?{target:'_blank',rel:'noopener'}:{}),$('span',{class:'ic',style:'background:'+a.c},icoEl(a.k)),b?$('span',{class:'bd','aria-label':b+' waiting'},String(b)):null,$('span',{},a.n))})));
 }
 function backBar(title){
 return $('div',{class:'card wide backbar'},$('button',{class:'ghost',onclick:()=>{location.hash='';window.scrollTo(0,0)}},'‹ Home'),$('h2',{class:'big2',style:'margin:0'},title));
