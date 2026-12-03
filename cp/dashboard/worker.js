@@ -189,13 +189,14 @@ return { st: r.MemberStatus === 'Frozen' ? 'F' : 'M', n: next, l: last, p: prepa
 async function finalise(env, job, now) {
   const counts = { recurring: 0, prepaid: 0, frozen: 0, review: 0 };
   const memberIds = [];
+  const reviewIds = [];
 const mrows = [];
 for (const c of job.cands) {
     const res = job.res[c.id];
     if (!res) continue;
     const kind = classifyMember(res, c, now);
     counts[kind]++;
-    if (kind !== 'review') memberIds.push(c.id);
+    if (kind !== 'review') memberIds.push(c.id); else reviewIds.push(c.id);
 mrows.push({ n: c.nm || '', k: kind, pk: res.pk || '', am: typeof res.am === 'number' ? res.am : null, nx: res.n || null });
   }
   mrows.sort((x, y) => x.n.localeCompare(y.n));
@@ -230,7 +231,8 @@ const today = aestDate(now);
       let joined = 0, left = 0;
       for (const id of cur) if (!was.has(id)) joined++;
       for (const id of was) if (!cur.has(id)) left++;
-      mtd = { month, base, joined, left, startCount: was.size, nowCount: cur.size };
+      const rv = new Set(reviewIds); let gone = 0; for (const id of was) if (!cur.has(id) && !rv.has(id)) gone++;
+      mtd = { month, base, joined, left, gone, startCount: was.size, nowCount: cur.size };
     }
   }
   for (const d of Object.keys(snaps.byDate).sort().slice(0, -120)) delete snaps.byDate[d];
@@ -1391,14 +1393,14 @@ const APPS=[
 {k:'recurring',n:'Recurring',c:'#5E7F9E'},
 {k:'history',n:'History',c:'#46596B'},
 {k:'links',n:'Links',c:'#6B8399'}];
-function glanceCard(){const s=D.summary;if(!s)return null;const m=s.members||{};const cm=new Date(Date.now()+10*3600e3).toISOString().slice(0,7);const mt=s.movement&&s.movement.mtd&&s.movement.mtd.month===cm?s.movement.mtd:null;const L=s.leads||{};const lm=L.mtdMonth===cm;const open=(D.todos||[]).filter(t=>!t.done).length;const net=mt?mt.joined-mt.left:null;
+function glanceCard(){const s=D.summary;if(!s)return null;const m=s.members||{};const cm=new Date(Date.now()+10*3600e3).toISOString().slice(0,7);const mt=s.movement&&s.movement.mtd&&s.movement.mtd.month===cm?s.movement.mtd:null;const L=s.leads||{};const lm=L.mtdMonth===cm;const open=(D.todos||[]).filter(t=>!t.done).length;const all=(m.active||0)+(m.frozen||0)+(m.review||0);const nj=(s.joinedByMonth&&s.joinedByMonth[cm])||0;const gone=mt&&typeof mt.gone==='number'?mt.gone:null;const net=gone===null?null:nj-gone;
 const tile=(big,lab,sub,cls,href)=>$(href?'a':'div',Object.assign({class:'gl'},href?{href:href}:{}),$('div',{class:'gn'+(cls?' '+cls:'')},big),$('div',{class:'gl1'},lab),sub?$('div',{class:'gl2'},sub):null);
 const fmtT=t=>t?new Date(t).toLocaleString('en-AU',{timeZone:'Australia/Brisbane',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
 return $('div',{class:'card wide glance'},$('div',{class:'ghead'},$('h2',{},'Business at a glance'),$('a',{href:'#members',class:'gmore'},'More in Members')),
 $('div',{class:'ggrid'},
-tile(String(m.active!=null?m.active:'—'),'Active members',(m.frozen||0)+' frozen'),
-tile(mt?String(mt.joined):'—','New or back this month',mt?mt.left+' lost this month':''),
-tile(net===null?'—':(net>0?'+':'')+net,'Net members, month to date',mt?mt.startCount+' at the start, '+mt.nowCount+' now, incl. frozen':'',net===null?'':(net>=0?'up':'down')),
+tile(String(all),'Active members',(m.frozen||0)+' frozen'),
+tile(String(nj),'New members this month',gone===null?'Cancellations show after the next refresh':gone+' cancelled this month'),
+tile(net===null?'—':(net>0?'+':'')+net,'Net members, month to date','New members less cancellations',net===null?'':(net>=0?'up':'down')),
 tile(lm?String(L.mtdTotal):'—','New leads this month',lm?L.prevMtdTotal+' by this day last month':''),
 tile(String(m.review||0),'Members needing a look','No invoice ahead, nothing recent',m.review?'warn':''),
 tile(String(open),'Open team actions','See Staff to-do','','#todo')),
