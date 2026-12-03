@@ -933,7 +933,7 @@ button.ghost{background:transparent;color:var(--mute);border:1px solid var(--lin
 .chip{display:inline-block;font-size:11px;padding:2px 9px;border-radius:99px;margin-left:8px;vertical-align:middle;color:var(--c);border:1px solid var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}.chip.g{--c:var(--ok)}.chip.a{--c:var(--warn)}.chip.r{--c:var(--bad)}
 .k-L{color:var(--t-leads)}.k-A{color:var(--t-studio)}.k-S{color:var(--t-people)}.k-E{color:var(--t-tasks)}
 .ck{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}.ck:last-child{border-bottom:0}.ck .body{flex:1;min-width:0}.ck .t{word-break:break-word}.ck.done .t{text-decoration:line-through;color:var(--mute)}.ck .nt{font-size:12px;color:var(--mute)}.ck .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-details.mg summary{cursor:pointer;color:var(--accent);font-weight:500;margin:6px 0}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.glance .ghead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.gmore{color:var(--accent);text-decoration:none;font-weight:500}.ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:10px}.gl{display:block;background:var(--bg);border-radius:12px;padding:14px 16px;color:inherit;text-decoration:none;min-width:0}.gn{font-size:34px;line-height:1.1;margin-bottom:6px;font-variant-numeric:tabular-nums}.gl1{font-weight:500}.gl2{color:var(--mute);font-size:13px;margin-top:2px}.gfoot{color:var(--mute);font-size:13px;margin-top:12px}details.mg summary{cursor:pointer;color:var(--accent);font-weight:500;margin:6px 0}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .hrow{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.hrow .when{color:var(--mute);font-size:13px}.hrow .what{min-width:0;word-break:break-word}
 @media(max-width:560px){.hrow{grid-template-columns:1fr}}
 .pill{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
@@ -1391,6 +1391,18 @@ const APPS=[
 {k:'recurring',n:'Recurring',c:'#5E7F9E'},
 {k:'history',n:'History',c:'#46596B'},
 {k:'links',n:'Links',c:'#6B8399'}];
+function glanceCard(){const s=D.summary;if(!s)return null;const m=s.members||{};const cm=new Date(Date.now()+10*3600e3).toISOString().slice(0,7);const mt=s.movement&&s.movement.mtd&&s.movement.mtd.month===cm?s.movement.mtd:null;const L=s.leads||{};const lm=L.mtdMonth===cm;const open=(D.todos||[]).filter(t=>!t.done).length;const net=mt?mt.joined-mt.left:null;
+const tile=(big,lab,sub,cls,href)=>$(href?'a':'div',Object.assign({class:'gl'},href?{href:href}:{}),$('div',{class:'gn'+(cls?' '+cls:'')},big),$('div',{class:'gl1'},lab),sub?$('div',{class:'gl2'},sub):null);
+const fmtT=t=>t?new Date(t).toLocaleString('en-AU',{timeZone:'Australia/Brisbane',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+return $('div',{class:'card wide glance'},$('div',{class:'ghead'},$('h2',{},'Business at a glance'),$('a',{href:'#members',class:'gmore'},'More in Members')),
+$('div',{class:'ggrid'},
+tile(String(m.active!=null?m.active:'—'),'Active members',(m.frozen||0)+' frozen'),
+tile(mt?String(mt.joined):'—','New or back this month',mt?mt.left+' lost this month':''),
+tile(net===null?'—':(net>0?'+':'')+net,'Net members, month to date',mt?mt.startCount+' at the start, '+mt.nowCount+' now, incl. frozen':'',net===null?'':(net>=0?'up':'down')),
+tile(lm?String(L.mtdTotal):'—','New leads this month',lm?L.prevMtdTotal+' by this day last month':''),
+tile(String(m.review||0),'Members needing a look','No invoice ahead, nothing recent',m.review?'warn':''),
+tile(String(open),'Open team actions','See Staff to-do','','#todo')),
+$('div',{class:'gfoot'},'Updated: Members '+fmtT(s.generatedAt)+(s.leadsAt?' · Leads '+fmtT(s.leadsAt):'')+'. Sales and profit are in Financials.'));}
 function appsCard(){
 return $('div',{class:'card wide hcard',id:'apps'},$('h2',{class:'big2'},'Studio applications'),
 $('div',{class:'apps'},APPS.map(a=>{const b=a.badge?a.badge():0;
@@ -1529,7 +1541,7 @@ const main=document.getElementById('main'),h=location.hash.slice(1),d=D;
 const k=SECT[h]?h:'';
 document.getElementById('navDash').classList.toggle('on',!['history','meetings','recurring'].includes(k));document.getElementById('navRec').classList.toggle('on',k==='recurring');document.getElementById('navHist').classList.toggle('on',k==='history');document.getElementById('navMeet').classList.toggle('on',k==='meetings');
 document.body.classList.toggle('home',!k);
-if(!k){main.replaceChildren(appsCard(),mNoticesCard());return}
+if(!k){main.replaceChildren(...[appsCard(),glanceCard(),mNoticesCard()].filter(Boolean));return}
 const B=backBar(SECT[k]);
 const V={
 members:()=>[memberListCard(),membersCard(d.summary),movementCard(d.summary)],
