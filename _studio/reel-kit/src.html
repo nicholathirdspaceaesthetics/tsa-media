@@ -1,0 +1,451 @@
+<title>Social Content Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;1,500&display=swap">
+<style>
+/* Layout: one working column per view; New reel puts the 9:16 stage beside the brief on wide screens. */
+:root {
+  --bg: #F3ECE2; --surface: #FBF8F3; --ink: #3E2B18; --muted: #7A6650; --line: #E2D6C6;
+  --choc: #694927; --bronze: #A07A4E; --on-choc: #FBF8F3; --sand: #EBD9BF;
+  --ok: #3F6B45; --ok-bg: #E3EDDF; --warn: #8A5A12; --warn-bg: #F4E6CC; --bad: #8E3B2E; --bad-bg: #F3DDD7;
+  --font: "Poppins", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #17110C; --surface: #221A13; --ink: #F1E8DC; --muted: #B6A38D; --line: #3A2E23;
+  --choc: #8A6238; --bronze: #C9A57A; --on-choc: #FBF8F3; --sand: #3A2E23;
+  --ok: #9CC7A2; --ok-bg: #22321F; --warn: #E3B66C; --warn-bg: #3A2C14; --bad: #E79A8C; --bad-bg: #3A1F1A; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #17110C; --surface: #221A13; --ink: #F1E8DC; --muted: #B6A38D; --line: #3A2E23;
+  --choc: #8A6238; --bronze: #C9A57A; --on-choc: #FBF8F3; --sand: #3A2E23;
+  --ok: #9CC7A2; --ok-bg: #22321F; --warn: #E3B66C; --warn-bg: #3A2C14; --bad: #E79A8C; --bad-bg: #3A1F1A; color-scheme: dark }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px; display: grid; gap: 22px; }
+h1, h2, h3 { margin: 0; font-weight: 500; text-wrap: balance; letter-spacing: -.01em; }
+h1 { font-size: clamp(28px, 5vw, 40px); font-weight: 600; }
+h1 em { font-weight: 400; font-style: italic; color: var(--bronze); }
+h2 { font-size: 20px; }
+h3 { font-size: 17px; }
+p { margin: 0; }
+.kicker { font-size: 12px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: var(--bronze); }
+.note { font-size: 13px; color: var(--muted); }
+button, .btn { font-family: var(--font); font-size: 14px; font-weight: 500; border-radius: 999px; padding: 10px 18px; cursor: pointer; border: 1px solid var(--choc); background: transparent; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+button.primary, .btn.primary { background: var(--choc); color: var(--on-choc); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--bronze); outline-offset: 2px; }
+input[type=text], textarea, select { font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; width: 100%; box-sizing: border-box; }
+textarea { resize: vertical; min-height: 76px; }
+label.f { display: grid; gap: 6px; font-size: 13px; font-weight: 500; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.tab { border-color: var(--line); background: var(--surface); white-space: nowrap; }
+.tab[aria-selected="true"] { background: var(--choc); border-color: var(--choc); color: var(--on-choc); }
+.tab b { font-weight: 600; margin-left: 2px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.banner { background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+.banner.ok { background: var(--ok-bg); color: var(--ok); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--bg); border: 1px solid var(--line); justify-self: start; }
+.chip.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+.chip.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.chip.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+
+/* New reel */
+.build { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 780px) { .build { grid-template-columns: minmax(0, 1fr); } .stagecol { max-width: 290px; width: 100%; justify-self: center; position: static; } }
+.stagecol { display: grid; gap: 10px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.stage .ex { position: absolute; top: 3%; right: 4%; z-index: 2; font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 99px; background: rgba(30,18,8,.5); color: #FBF8F3; pointer-events: none; }
+.stagebar { display: flex; align-items: center; gap: 8px; }
+.stagebar button { padding: 7px 12px; font-size: 13px; }
+.stagebar .t { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: auto; }
+.clips { display: flex; gap: 8px; overflow-x: auto; padding: 2px; }
+.clip { position: relative; flex: none; width: 58px; aspect-ratio: 9/16; border-radius: 10px; overflow: hidden; border: 2px solid transparent; background: var(--line); padding: 0; }
+.clip.sel { border-color: var(--bronze); }
+.clip img, .clip video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.clip .n { position: absolute; left: 3px; top: 3px; font-size: 10px; font-weight: 600; background: rgba(30,18,8,.6); color: #fff; border-radius: 6px; padding: 0 5px; }
+.clip.add { display: grid; place-items: center; border: 1.5px dashed var(--bronze); background: transparent; color: var(--bronze); font-size: 22px; font-weight: 300; }
+.tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.fxbtn { border-radius: 14px; border: 1px solid var(--line); background: var(--bg); padding: 10px; display: grid; justify-items: start; gap: 2px; text-align: left; }
+.fxbtn b { font-weight: 500; font-size: 14px; }
+.fxbtn span { font-size: 11px; color: var(--muted); font-weight: 400; }
+.fxbtn:hover { border-color: var(--bronze); }
+.sub { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
+.stickers { display: flex; flex-wrap: wrap; gap: 6px; }
+.stk { width: 44px; height: 44px; padding: 5px; border-radius: 10px; background: var(--choc); border: 0; }
+.stk svg { width: 100%; height: 100%; }
+.fxlist { display: grid; gap: 6px; }
+.fxrow { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; }
+.fxrow .at { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fxrow .tx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fxrow button { padding: 5px 10px; font-size: 12px; }
+.row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.vbtn.rec { background: var(--bad) !important; border-color: var(--bad) !important; color: #fff !important; }
+
+/* Requests and drafts */
+.reqs { display: grid; gap: 16px; }
+.req { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 640px) { .req { grid-template-columns: minmax(0, 1fr); } .req .rv { max-width: 240px; } }
+.rv { aspect-ratio: 9/16; border-radius: 16px; overflow: hidden; background: var(--sand); display: grid; place-items: center; text-align: center; color: var(--muted); font-size: 13px; padding: 0; max-width: 100%; }
+.rv video, .rv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.req .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--muted); }
+.steps { display: flex; flex-wrap: wrap; gap: 4px; }
+.steps span { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+.steps span.done { background: var(--sand); color: var(--ink); border-color: transparent; }
+.steps span.cur { background: var(--choc); color: var(--on-choc); border-color: var(--choc); }
+.did { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+details summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var(--bronze); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btns button, .btns .btn { padding: 8px 14px; font-size: 13px; }
+
+/* Taste */
+.taste { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tl { display: grid; gap: 8px; align-content: start; }
+.ti { padding: 10px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; display: grid; gap: 2px; }
+.ti .w { font-size: 12px; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 3px; justify-self: start; }
+.seg button { border: 0; padding: 6px 14px; font-size: 13px; }
+.seg button[aria-pressed="true"] { background: var(--choc); color: var(--on-choc); }
+
+/* Kit */
+.kitgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.kitst { display: grid; justify-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.kitst div { width: 100%; aspect-ratio: 1; border-radius: 14px; background: var(--choc); padding: 16%; box-sizing: border-box; }
+.kitst svg { width: 100%; height: 100%; }
+.fxdesc { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.fxdesc div { padding: 12px 14px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; display: grid; gap: 3px; }
+.fxdesc b { font-weight: 500; }
+.fxdesc span { font-size: 13px; color: var(--muted); }
+.empty { padding: 28px; text-align: center; color: var(--muted); border: 1.5px dashed var(--line); border-radius: 16px; font-size: 14px; }
+/*FXCSS*/
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:8px">
+    <div class="kicker">Third Space · Social Content Studio</div>
+    <h1>Drop it in. <em>We'll</em> make the reel.</h1>
+    <p class="note" style="max-width:62ch">Upload your clips, tell Claude what you're after, and tap effects to see them on your clip straight away. Claude does the actual edit and sends the draft back here for approval.</p>
+    <p class="note" id="who">Checking who's here…</p>
+  </header>
+  <div id="banner" class="banner" hidden></div>
+  <nav class="tabs" role="tablist" aria-label="Studio sections">
+    <button class="tab" role="tab" data-tab="new">New reel</button>
+    <button class="tab" role="tab" data-tab="drafts">Requests and drafts</button>
+    <button class="tab" role="tab" data-tab="taste">What we like</button>
+    <button class="tab" role="tab" data-tab="kit">Kit</button>
+  </nav>
+
+  <section id="v-new" hidden>
+    <div class="build">
+      <div class="stagecol">
+        <div class="stage" id="stage"><span class="ex" id="exTag">Example photo</span><img class="media kb" id="media" src="demo.jpg" alt="Example photo from the Third Space shoot"><div class="fxl"></div></div>
+        <div class="stagebar"><button id="playBtn" type="button">Play all effects</button><span class="t" id="tStamp">Clip 1</span></div>
+        <div class="clips" id="clips"></div>
+        <input type="file" id="fileIn" accept="image/*,video/*" multiple hidden>
+        <p class="note" id="upMsg">Tap + to add clips or photos. Phone videos: film in 1080p and keep clips short, under 20 MB each.</p>
+      </div>
+
+      <div style="display:grid;gap:16px;min-width:0">
+        <div class="panel">
+          <h2>1. The brief</h2>
+          <label class="f" for="fTitle">What's this reel called?<input type="text" id="fTitle" placeholder="e.g. POV: you finally booked the consultation"></label>
+          <div class="row2">
+            <label class="f" for="fType">Type of post<select id="fType"><option>POV</option><option>Education</option><option>Ask the nurse</option><option>Behind the scenes</option><option>Product</option><option>Team</option><option>Offer or event</option></select></label>
+            <label class="f" for="fFormat">Format<select id="fFormat"><option>Reel 9:16</option><option>Story 9:16</option><option>Post 4:5</option></select></label>
+          </div>
+          <label class="f" for="fHook">Hook, the first words on screen<input type="text" id="fHook" placeholder="POV: you finally booked the consultation"></label>
+          <label class="f" for="fBrief">Tell Claude what you want<textarea id="fBrief" placeholder="What's it about, what should people feel, anything to include or avoid. Put *stars* around the one word to emphasise."></textarea></label>
+          <div class="btns"><button type="button" class="vbtn" id="voiceBrief" hidden>Voice note</button></div>
+          <div class="row2">
+            <label class="f" for="fMusic">Music<select id="fMusic"></select></label>
+            <label class="f" for="fVoice">Voiceover<select id="fVoice"><option>No voiceover, captions only</option><option>Our voice, recorded as one of the clips</option><option>Use the sound in the clips</option></select></label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div style="display:grid;gap:4px"><h2>2. Effects</h2><p class="note">Tap one to see it on the clip now. It's added to the list at that moment in the clip. Claude uses the list when it edits.</p></div>
+          <div class="tray" id="tray"></div>
+          <div class="sub" id="sub" hidden></div>
+          <div class="fxlist" id="fxlist"></div>
+        </div>
+
+        <div class="panel">
+          <h2>3. Send it</h2>
+          <p class="note" id="sendNote">Claude builds new requests at 10am and 3pm on weekdays. Nichola can also build one straight away from her Claude chat.</p>
+          <div class="btns"><button class="primary" id="sendBtn" type="button">Ask Claude to build it</button><button type="button" id="clearBtn">Start again</button></div>
+          <p class="note" id="sendMsg" role="status"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-drafts" hidden><div class="reqs" id="reqs"></div></section>
+
+  <section id="v-taste" hidden>
+    <div class="panel">
+      <div style="display:grid;gap:4px"><h2>What we like, and what we don't</h2><p class="note">Claude reads this before every build and keeps it in the content skill, so the reels get closer to your taste each time. Short and specific works best: "love the slow-mo on the reveal", "no music with lyrics".</p></div>
+      <div class="seg" role="group" aria-label="Like or not"><button type="button" id="tLike" aria-pressed="true">We like</button><button type="button" id="tNot" aria-pressed="false">Not for us</button></div>
+      <label class="f" for="tText">Tell Claude<textarea id="tText" placeholder="e.g. The thought cloud is great, but keep it off faces."></textarea></label>
+      <div class="btns"><button class="primary" id="tSave" type="button">Save</button><button type="button" class="vbtn" id="voiceTaste" hidden>Voice note</button></div>
+      <p class="note" id="tMsg" role="status"></p>
+    </div>
+    <div class="taste">
+      <div class="tl"><h3>We like</h3><div id="tLikes" class="tl"></div></div>
+      <div class="tl"><h3>Not for us</h3><div id="tNots" class="tl"></div></div>
+    </div>
+  </section>
+
+  <section id="v-kit" hidden>
+    <div class="panel"><h2>Stickers</h2><p class="note">Fine line work in our cream, drawn for Third Space from your Pinterest boards. Used one at a time, never over a face.</p><div class="kitgrid" id="kitSt"></div></div>
+    <div class="panel"><h2>Effects</h2><div class="fxdesc" id="kitFx"></div></div>
+    <div class="panel"><h2>Music</h2><p class="note" id="kitMusic"></p></div>
+  </section>
+</div>
+
+<script>
+const STICKERS = /*STICKERS*/;
+/*FXJS*/
+</script>
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const E = FX.esc;
+  const TRACKS = [/*TRACKS*/];
+  const DESC = {
+    pov: ["POV hook", "Your first line, big, on screen in the first second."],
+    thought: ["Thought cloud", "A cloud with a few words, popped in beside the speaker, never over a face."],
+    sticker: ["Emoji pop", "One of our fine-line stickers pops in on a beat. Off for clinical treatment content."],
+    marker: ["Marker", "An arrow, underline or circle that draws on and fades. Never marks skin as a flaw."],
+    caption: ["Caption", "Words on a cream plate, two lines at most, one word in italic bronze."],
+    punch: ["Punch-in", "A gentle zoom on the point. Cuts always move forward."],
+    slowmo: ["Slow-mo", "Drops to half speed for the reveal, then snaps back. Made for POV reels."],
+    fade: ["Fade", "A soft open, close or dissolve between scenes."],
+    flash: ["Music hit", "A soft flash on the beat, with a cut timed to the music."],
+    logo: ["Logo stamp", "Our logo once, at the end, with one call to action."]
+  };
+  const ORDER = ["pov", "thought", "sticker", "marker", "caption", "punch", "slowmo", "fade", "flash", "logo"];
+  const STATUS = { requested: ["Requested", ""], building: ["Claude building", "warn"], review: ["Needs review", "warn"], changes: ["Changes asked", "warn"], approved: ["Approved", "ok"] };
+
+  let db = null, assets = null, user = null, me = null, can = false, names = {};
+  let reqs = [], taste = [], tasteMode = "like";
+  let clips = [], cur = 0, fx = [], sub = null, openChange = {};
+  const LS = "scs-draft-v1";
+  try { const d = JSON.parse(localStorage.getItem(LS) || "null"); if (d) { clips = d.clips || []; fx = d.fx || []; setTimeout(() => { ["fTitle", "fType", "fFormat", "fHook", "fBrief", "fMusic", "fVoice"].forEach(k => { if (d[k] != null && $("#" + k)) $("#" + k).value = d[k]; }); }, 0); } } catch (e) {}
+  function saveLocal() { try { const d = { clips, fx }; ["fTitle", "fType", "fFormat", "fHook", "fBrief", "fMusic", "fVoice"].forEach(k => d[k] = $("#" + k).value); localStorage.setItem(LS, JSON.stringify(d)); } catch (e) {} }
+  function banner(t, ok) { const b = $("#banner"); b.textContent = t; b.className = "banner" + (ok ? " ok" : ""); b.hidden = !t; }
+  const fmtT = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+  /* ---------- tabs ---------- */
+  const TABS = ["new", "drafts", "taste", "kit"];
+  function tab() { const h = (location.hash || "").slice(1); return TABS.includes(h) ? h : "new"; }
+  function showTab() {
+    const t = tab();
+    TABS.forEach(k => { $("#v-" + k).hidden = k !== t; });
+    document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
+    const rv = reqs.filter(r => r.status === "review").length;
+    const db_ = document.querySelector('.tab[data-tab="drafts"]'); db_.innerHTML = "Requests and drafts" + (rv ? ` <b>${rv}</b>` : "");
+  }
+  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => { try { history.replaceState(null, "", "#" + b.dataset.tab); } catch (e) { location.hash = b.dataset.tab; } showTab(); }));
+  window.addEventListener("hashchange", showTab);
+
+  /* ---------- stage ---------- */
+  function setStage() {
+    const st = $("#stage"), old = $("#media"), c = clips[cur];
+    let el;
+    if (c && /^video/.test(c.type)) { el = document.createElement("video"); el.src = c.url; el.muted = true; el.loop = true; el.playsInline = true; el.autoplay = true; el.setAttribute("playsinline", ""); }
+    else { el = document.createElement("img"); el.src = c ? c.url : "demo.jpg"; el.alt = c ? c.name : "Example photo from the Third Space shoot"; el.classList.add("kb"); }
+    el.id = "media"; el.classList.add("media");
+    old.replaceWith(el);
+    $("#exTag").hidden = !!c;
+    drawClips(); stamp();
+  }
+  function now() { const m = $("#media"); return m && m.tagName === "VIDEO" ? m.currentTime : 0; }
+  function stamp() { const m = $("#media"); $("#tStamp").textContent = "Clip " + (cur + 1) + (m && m.tagName === "VIDEO" ? " · " + fmtT(m.currentTime) : ""); }
+  setInterval(stamp, 500);
+  function drawClips() {
+    $("#clips").innerHTML = clips.map((c, i) => `<button type="button" class="clip${i === cur ? " sel" : ""}" data-clip="${i}" aria-label="Clip ${i + 1}: ${E(c.name)}">${/^video/.test(c.type) ? `<video src="${E(c.url)}" muted preload="metadata"></video>` : `<img src="${E(c.url)}" alt="">`}<span class="n">${i + 1}</span></button>`).join("") + `<button type="button" class="clip add" id="addClip" aria-label="Add clips or photos">+</button>`;
+  }
+  $("#clips").addEventListener("click", e => {
+    if (e.target.closest("#addClip")) { if (!assets) { banner("Open this page signed in to Claude to upload clips."); return; } $("#fileIn").click(); return; }
+    const b = e.target.closest("[data-clip]"); if (b) { cur = +b.dataset.clip; setStage(); }
+  });
+  $("#fileIn").addEventListener("change", async e => {
+    const files = [...e.target.files]; e.target.value = "";
+    let ok = 0, big = 0, bad = 0;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      if (f.size > 20 * 1024 * 1024) { big++; continue; }
+      $("#upMsg").textContent = `Uploading ${i + 1} of ${files.length}…`;
+      try { const a = await assets.upload(f); clips.push({ id: a.id, url: a.url, name: f.name, type: a.contentType || f.type }); ok++; } catch (err) { bad++; }
+    }
+    if (ok) cur = clips.length - 1;
+    $("#upMsg").textContent = (ok ? `${ok} added. ` : "") + (big ? `${big} too big (over 20 MB): film in 1080p or trim shorter. ` : "") + (bad ? `${bad} couldn't upload. Photos and videos only; for a voiceover, record it as a phone video. ` : "") || "Nothing added.";
+    setStage(); saveLocal();
+  });
+
+  /* ---------- effects ---------- */
+  $("#tray").innerHTML = ORDER.map(k => `<button type="button" class="fxbtn" data-fx="${k}"><b>${DESC[k][0]}</b><span>${k === "sticker" || k === "marker" || k === "thought" || k === "caption" || k === "pov" ? "Tap, then choose" : "Tap to add"}</span></button>`).join("");
+  function addFx(e) { e.at = now(); e.clip = cur; fx.push(e); FX.play($("#stage"), e); drawFx(); saveLocal(); }
+  function drawSub() {
+    const s = $("#sub");
+    if (!sub) { s.hidden = true; s.innerHTML = ""; return; }
+    s.hidden = false;
+    if (sub === "sticker") s.innerHTML = `<b style="font-weight:500;font-size:14px">Pick a sticker</b><div class="stickers">${Object.keys(STICKERS).map(k => `<button type="button" class="stk" data-stk="${k}" aria-label="${E(STICKERS[k].name)}" title="${E(STICKERS[k].name)}">${FX.svg(STICKERS[k].d)}</button>`).join("")}</div>`;
+    else if (sub === "marker") s.innerHTML = `<b style="font-weight:500;font-size:14px">Which marker?</b><div class="btns"><button type="button" data-mark="arrow">Arrow</button><button type="button" data-mark="underline">Underline</button><button type="button" data-mark="circle">Circle</button></div>`;
+    else {
+      const ph = { pov: $("#fHook").value || "POV: you finally booked the consultation", thought: "wait… do I have to decide today?", caption: "no pressure, *ever*" }[sub];
+      s.innerHTML = `<label class="f" for="subText">${E(DESC[sub][0])} words${sub === "caption" ? " (put *stars* round the one word to emphasise)" : ""}<input type="text" id="subText" value="${E(ph)}"></label><div class="btns"><button type="button" class="primary" data-subok="1">Show it and add</button><button type="button" data-subx="1">Cancel</button></div>`;
+      setTimeout(() => { const i = $("#subText"); if (i) { i.focus(); i.select(); } }, 0);
+    }
+  }
+  $("#tray").addEventListener("click", e => {
+    const b = e.target.closest("[data-fx]"); if (!b) return;
+    const k = b.dataset.fx;
+    if (["sticker", "marker", "thought", "caption", "pov"].includes(k)) { sub = sub === k ? null : k; drawSub(); return; }
+    sub = null; drawSub();
+    addFx({ k });
+  });
+  $("#sub").addEventListener("click", e => {
+    const st = e.target.closest("[data-stk]"); if (st) { addFx({ k: "sticker", sticker: st.dataset.stk, spot: fx.filter(x => x.k === "sticker").length }); return; }
+    const mk = e.target.closest("[data-mark]"); if (mk) { addFx({ k: "marker", mark: mk.dataset.mark }); return; }
+    if (e.target.closest("[data-subok]")) { const t = $("#subText").value.trim(); if (!t) return; const k = sub; sub = null; drawSub(); addFx({ k, text: t }); return; }
+    if (e.target.closest("[data-subx]")) { sub = null; drawSub(); }
+  });
+  $("#sub").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "subText") { e.preventDefault(); $("#sub [data-subok]").click(); } });
+  function fxText(e) { return e.k === "sticker" ? (STICKERS[e.sticker] || {}).name : e.k === "marker" ? e.mark : e.text ? e.text.replace(/\*/g, "") : ""; }
+  function drawFx() {
+    const list = fx.map((e, i) => ({ e, i })).sort((a, b) => a.e.clip - b.e.clip || a.e.at - b.e.at);
+    $("#fxlist").innerHTML = list.length ? `<b style="font-weight:500;font-size:14px">In the edit, in order</b>` + list.map(({ e, i }) => `<div class="fxrow"><span class="at">Clip ${e.clip + 1}${e.at ? " " + fmtT(e.at) : ""}</span><span class="tx"><b style="font-weight:500">${E(FX.LABEL[e.k])}</b>${fxText(e) ? " · " + E(fxText(e)) : ""}</span><button type="button" data-replay="${i}" aria-label="Show again">Show</button><button type="button" data-del="${i}" aria-label="Remove">Remove</button></div>`).join("") : `<p class="note">No effects yet. Claude will choose them if you leave this empty.</p>`;
+  }
+  $("#fxlist").addEventListener("click", e => {
+    const r = e.target.closest("[data-replay]"); if (r) { const x = fx[+r.dataset.replay]; if (x.clip !== cur && clips[x.clip]) { cur = x.clip; setStage(); } FX.play($("#stage"), x); return; }
+    const d = e.target.closest("[data-del]"); if (d) { fx.splice(+d.dataset.del, 1); drawFx(); saveLocal(); }
+  });
+  let playing = false;
+  $("#playBtn").addEventListener("click", async () => {
+    if (playing) return;
+    const list = fx.length ? [...fx].sort((a, b) => a.clip - b.clip || a.at - b.at) : [{ k: "fade" }, { k: "pov", text: $("#fHook").value || "POV: you finally booked the consultation" }, { k: "thought", text: "wait… do I have to decide today?" }, { k: "sticker", sticker: "thinking" }, { k: "caption", text: "no pressure, *ever*" }, { k: "punch" }, { k: "logo" }];
+    playing = true; $("#playBtn").textContent = "Playing…";
+    for (const x of list) {
+      if (clips[x.clip] && x.clip !== cur) { cur = x.clip; setStage(); }
+      const m = $("#media"); if (m.tagName === "VIDEO" && x.at) { try { m.currentTime = x.at; } catch (e) {} }
+      await new Promise(res => FX.play($("#stage"), x, res));
+    }
+    playing = false; $("#playBtn").textContent = "Play all effects";
+  });
+
+  /* ---------- send ---------- */
+  ["fTitle", "fType", "fFormat", "fHook", "fBrief", "fMusic", "fVoice"].forEach(k => $("#" + k).addEventListener("input", saveLocal));
+  $("#fMusic").innerHTML = `<option>Claude picks an upbeat track</option>${TRACKS.map(t => `<option>${E(t.name)}</option>`).join("")}<option>No music</option>`;
+  function clearAll() { clips = []; fx = []; cur = 0; sub = null; ["fTitle", "fHook", "fBrief"].forEach(k => $("#" + k).value = ""); try { localStorage.removeItem(LS); } catch (e) {} setStage(); drawFx(); drawSub(); }
+  $("#clearBtn").addEventListener("click", () => { clearAll(); $("#sendMsg").textContent = "Cleared."; });
+  $("#sendBtn").addEventListener("click", async () => {
+    const title = $("#fTitle").value.trim();
+    if (!title) { $("#fTitle").focus(); $("#sendMsg").textContent = "Give it a name first."; return; }
+    if (!db || !can) { $("#sendMsg").textContent = "Open this page signed in to Claude to send requests."; return; }
+    const id = "r" + Date.now().toString(36);
+    const rec = { title, type: $("#fType").value, format: $("#fFormat").value, hook: $("#fHook").value.trim(), brief: $("#fBrief").value.trim(), music: $("#fMusic").value, voice: $("#fVoice").value, clips, effects: fx, status: "requested", at: new Date().toISOString() };
+    if (me) rec.by = me;
+    $("#sendBtn").disabled = true;
+    try { await db.collection("requests").doc(id).set(rec); clearAll(); $("#sendMsg").textContent = "Sent. You'll find it under Requests and drafts, and the draft comes back there for approval."; }
+    catch (e) { $("#sendMsg").textContent = "That didn't send. Check your connection and try again."; }
+    $("#sendBtn").disabled = false;
+  });
+
+  /* ---------- requests and drafts ---------- */
+  const STEPS = ["Requested", "Claude building", "Needs review", "Approved"];
+  function stepIdx(s) { return { requested: 0, building: 1, changes: 1, review: 2, approved: 3 }[s] ?? 0; }
+  function drawReqs() {
+    const h = $("#reqs");
+    if (!reqs.length) { h.innerHTML = `<div class="empty">Nothing here yet. Send a reel from New reel and it appears here, then the draft comes back for approval.</div>`; return; }
+    h.innerHTML = reqs.map(r => {
+      const st = STATUS[r.status] || STATUS.requested, si = stepIdx(r.status), d = r.draft;
+      const by = r.by && names[r.by] ? names[r.by] : (r.demo ? "Claude" : "Someone");
+      const media = d && d.url ? `<video src="${E(d.url)}" ${d.cover ? `poster="${E(d.cover)}"` : ""} controls playsinline preload="metadata"></video>` : (r.clips && r.clips[0] ? (/^video/.test(r.clips[0].type) ? `<video src="${E(r.clips[0].url)}" muted preload="metadata"></video>` : `<img src="${E(r.clips[0].url)}" alt="">`) : `<span style="padding:16px">Draft appears here</span>`);
+      const did = d && d.did && d.did.length ? `<div style="display:grid;gap:6px"><b style="font-weight:500;font-size:14px">What Claude did${d.version ? ", version " + d.version : ""}</b><ul class="did">${d.did.map(x => `<li>${E(x)}</li>`).join("")}</ul></div>` : "";
+      const brief = `<details><summary>The brief and effects</summary><div style="display:grid;gap:6px;padding-top:8px;font-size:14px">${r.hook ? `<p><b style="font-weight:500">Hook:</b> ${E(r.hook)}</p>` : ""}${r.brief ? `<p>${E(r.brief)}</p>` : ""}<p class="note">${E(r.type || "")} · ${E(r.format || "")} · ${E(r.music || "")} · ${E(r.voice || "")} · ${(r.clips || []).length} clips</p>${(r.effects || []).length ? `<ul class="did">${r.effects.map(e => `<li>Clip ${e.clip + 1}${e.at ? " at " + fmtT(e.at) : ""}: ${E(FX.LABEL[e.k])}${fxText(e) ? " · " + E(fxText(e)) : ""}</li>`).join("")}</ul>` : ""}</div></details>`;
+      const note = r.changeNote && r.status === "changes" ? `<p class="note">Changes asked: ${E(r.changeNote)}</p>` : "";
+      let acts = "";
+      if (can && r.status === "review") {
+        acts = openChange[r.id]
+          ? `<div style="display:grid;gap:8px"><label class="f" for="ch-${r.id}">What should change?<textarea id="ch-${r.id}"></textarea></label><div class="btns"><button class="primary" data-chsave="${r.id}">Send changes to Claude</button><button class="vbtn" data-voice="ch-${r.id}" hidden>Voice note</button><button data-chx="${r.id}">Cancel</button></div></div>`
+          : `<div class="btns"><button class="primary" data-approve="${r.id}">Approve</button><button data-chopen="${r.id}">Request changes</button></div>`;
+      }
+      const love = can && d && d.url ? `<div class="btns"><button data-love="${r.id}">We love this</button><button data-notlove="${r.id}">Not for us</button></div>` : "";
+      const open = r.status === "approved" && d && d.url ? `<p class="note">Approved. <a href="${E(d.url)}" target="_blank" rel="noopener" style="color:inherit;font-weight:500">Open the video</a> to save it, and it goes into Social approvals for scheduling.</p>` : "";
+      return `<article class="panel req" id="req-${r.id}"><div class="rv">${media}</div><div style="display:grid;gap:10px;align-content:start;min-width:0"><div class="meta"><span>${E(by)}</span><span>${E(new Date(r.at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" }))}</span>${r.demo ? "<span>Example to try</span>" : ""}</div><h3>${E(r.title)}</h3><span class="chip ${st[1]}">${st[0]}</span><div class="steps">${STEPS.map((s, i) => `<span class="${i < si ? "done" : i === si ? "cur" : ""}">${s}</span>`).join("")}</div>${did}${note}${acts}${love}${open}${brief}</div></article>`;
+    }).join("");
+    voicePaint();
+  }
+  $("#reqs").addEventListener("click", async e => {
+    const g = (a) => e.target.closest(`[data-${a}]`);
+    let b;
+    if ((b = g("chopen"))) { openChange[b.dataset.chopen] = true; drawReqs(); const t = $("#ch-" + b.dataset.chopen); t && t.focus(); return; }
+    if ((b = g("chx"))) { openChange[b.dataset.chx] = false; drawReqs(); return; }
+    if (!db) return;
+    if ((b = g("approve"))) { const r = { status: "approved", approvedAt: new Date().toISOString() }; if (me) r.approvedBy = me; try { await db.collection("requests").doc(b.dataset.approve).update(r); } catch (err) { banner("That didn't save. Try again."); } return; }
+    if ((b = g("chsave"))) { const id = b.dataset.chsave, t = $("#ch-" + id).value.trim(); if (!t) { $("#ch-" + id).focus(); return; } const r = { status: "changes", changeNote: t, changeAt: new Date().toISOString() }; if (me) r.changeBy = me; openChange[id] = false; try { await db.collection("requests").doc(id).update(r); } catch (err) { banner("That didn't save. Try again."); } return; }
+    if ((b = g("love")) || (b = g("notlove"))) {
+      const id = b.dataset.love || b.dataset.notlove, r = reqs.find(x => x.id === id);
+      tasteMode = b.dataset.love ? "like" : "not"; paintSeg();
+      $("#tText").value = (r ? `"${r.title}": ` : "");
+      $("#tText").dataset.ref = id;
+      location.hash = "taste"; showTab(); setTimeout(() => { const t = $("#tText"); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }, 50);
+    }
+  });
+
+  /* ---------- taste ---------- */
+  function paintSeg() { $("#tLike").setAttribute("aria-pressed", tasteMode === "like"); $("#tNot").setAttribute("aria-pressed", tasteMode === "not"); }
+  $("#tLike").addEventListener("click", () => { tasteMode = "like"; paintSeg(); });
+  $("#tNot").addEventListener("click", () => { tasteMode = "not"; paintSeg(); });
+  $("#tSave").addEventListener("click", async () => {
+    const t = $("#tText").value.trim(); if (!t) { $("#tText").focus(); return; }
+    if (!db || !can) { $("#tMsg").textContent = "Open this page signed in to Claude to save."; return; }
+    const rec = { verdict: tasteMode, note: t, at: new Date().toISOString() }; if (me) rec.by = me; if ($("#tText").dataset.ref) rec.ref = $("#tText").dataset.ref;
+    try { await db.collection("taste").doc("t" + Date.now().toString(36)).set(rec); $("#tText").value = ""; delete $("#tText").dataset.ref; $("#tMsg").textContent = "Saved. Claude will use it from the next build."; }
+    catch (e) { $("#tMsg").textContent = "That didn't save. Try again."; }
+  });
+  function drawTaste() {
+    const item = x => `<div class="ti"><span>${E(x.note)}</span><span class="w">${E(x.by && names[x.by] ? names[x.by] : (x.src || "Someone"))} · ${E(new Date(x.at).toLocaleDateString("en-AU", { day: "numeric", month: "short" }))}</span></div>`;
+    const L = taste.filter(x => x.verdict === "like"), N = taste.filter(x => x.verdict !== "like");
+    $("#tLikes").innerHTML = L.length ? L.map(item).join("") : `<p class="note">Nothing yet.</p>`;
+    $("#tNots").innerHTML = N.length ? N.map(item).join("") : `<p class="note">Nothing yet.</p>`;
+  }
+
+  /* ---------- kit ---------- */
+  $("#kitSt").innerHTML = Object.keys(STICKERS).map(k => `<div class="kitst"><div>${FX.svg(STICKERS[k].d, "#FBF8F3", 2.2)}</div>${E(STICKERS[k].name)}</div>`).join("");
+  $("#kitFx").innerHTML = ORDER.map(k => `<div><b>${DESC[k][0]}</b><span>${DESC[k][1]}</span></div>`).join("") + `<div><b>Speed ramp</b><span>Speeds up through the boring bit, back to normal for the point.</span></div><div><b>Our voice</b><span>Your own voiceover, cleaned up, with music lowered underneath.</span></div>`;
+  $("#kitMusic").textContent = TRACKS.length ? "Our upbeat royalty-free tracks: " + TRACKS.map(t => t.name).join(", ") + "." : "Upbeat royalty-free tracks are being chosen. Until then Claude picks one for each reel and tells you which.";
+
+  /* ---------- voice notes ---------- */
+  let dict = null, vTarget = null, vOn = false;
+  function voicePaint() { document.querySelectorAll(".vbtn").forEach(b => { b.hidden = !dict; const r = vOn && (b.dataset.voice || b.id) === vTarget; b.classList.toggle("rec", r); b.textContent = r ? "Stop recording" : "Voice note"; }); }
+  document.addEventListener("click", e => {
+    const b = e.target.closest(".vbtn"); if (!b || !dict) return;
+    if (vOn) { dict.stop().catch(() => {}); return; }
+    vTarget = b.dataset.voice || b.id;
+    dict.start().catch(err => { if (err && err.code === "not_granted") { dict = null; voicePaint(); } });
+  });
+  function vField() { return vTarget === "voiceBrief" ? $("#fBrief") : vTarget === "voiceTaste" ? $("#tText") : document.getElementById(vTarget); }
+
+  /* ---------- boot ---------- */
+  showTab(); setStage(); drawFx(); drawReqs(); drawTaste(); paintSeg();
+  (async () => {
+    try { user = await claude.use("user"); } catch (e) {}
+    if (user) { try { me = await user.id(); can = (await user.isOwner()) || (await user.canEdit()) || (await user.can("data.write")) !== false; } catch (e) {} }
+    try { assets = await claude.use("assets"); } catch (e) {}
+    try { dict = await claude.use("dictation"); } catch (e) {}
+    if (dict) { dict.onFinal(({ text }) => { const f = vField(); if (f && text) { f.value = (f.value ? f.value.replace(/\s*$/, " ") : "") + text; saveLocal(); } }); dict.onState(({ state }) => { vOn = state === "listening"; voicePaint(); }); }
+    voicePaint();
+    try { db = await claude.use("db"); } catch (e) {}
+    $("#who").textContent = !db ? "Open this page signed in to Claude to upload and send requests." : can ? "You can upload, send requests and approve drafts." : "View only.";
+    if (!db) return;
+    const timer = setTimeout(() => banner("Requests are taking a while to load. They'll appear when the connection catches up."), 10000);
+    const resolve = ids => { ids = [...new Set(ids.filter(i => i && !names[i]))]; if (user && ids.length) user.profiles(ids).then(ps => { ids.forEach(i => { if (ps[i] && ps[i].name) names[i] = ps[i].name; }); drawReqs(); drawTaste(); }).catch(() => {}); };
+    db.collection("requests").onSnapshot(s => {
+      clearTimeout(timer); banner("");
+      reqs = []; s.docs.forEach(d => { if (d.exists) reqs.push({ id: d.id, ...d.data() }); });
+      reqs.sort((a, b) => (b.at || "").localeCompare(a.at || ""));
+      drawReqs(); showTab(); resolve(reqs.map(r => r.by));
+    }, () => { clearTimeout(timer); banner("Requests couldn't load. Refresh the page to try again."); });
+    db.collection("taste").onSnapshot(s => { taste = []; s.docs.forEach(d => { if (d.exists) taste.push(d.data()); }); taste.sort((a, b) => (b.at || "").localeCompare(a.at || "")); drawTaste(); resolve(taste.map(t => t.by)); }, () => {});
+  })();
+})();
+</script>

@@ -1,0 +1,35 @@
+/* Effects layer: shared by the studio preview and the reel renderer, so what the team previews is what Claude renders. */
+.stage{position:relative;container-type:inline-size;aspect-ratio:9/16;overflow:hidden;background:#3E2B18;border-radius:22px}
+.stage .media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 45%;transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.stage .media.punch{transform:scale(1.18)}
+.stage .media.kb{animation:kb 9s ease-in-out infinite alternate}
+.stage .media.kb.slow{animation-duration:22s}
+@keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.1) translate(-1.5%,-1%)}}
+.fxl{position:absolute;inset:0;pointer-events:none;font-family:"Poppins","Helvetica Neue",Arial,sans-serif}
+.fx{position:absolute}
+.fx-pov{top:7%;left:7%;right:7%;color:#FBF8F3;font-weight:600;font-size:7.4cqw;line-height:1.12;letter-spacing:-.01em;text-shadow:0 .4cqw 3cqw rgba(30,18,8,.45);animation:fxUp .55s cubic-bezier(.2,.7,.2,1) both}
+.fx-pov em{font-style:italic;font-weight:500}
+.fx-thought{right:4%;top:24%;width:56cqw;animation:fxPop .5s cubic-bezier(.3,1.5,.5,1) both}
+.fx-thought svg{display:block;width:100%;height:auto;overflow:visible}
+.fx-thought .tt{position:absolute;left:17%;right:13%;top:19%;height:42%;display:flex;align-items:center;justify-content:center;text-align:center;color:#3E2B18;font-weight:500;font-size:3.5cqw;line-height:1.22}
+.fx-sticker{width:23cqw;height:23cqw;filter:drop-shadow(0 .5cqw 1.6cqw rgba(30,18,8,.35));animation:fxPop .45s cubic-bezier(.3,1.6,.5,1) both}
+.fx-sticker svg{width:100%;height:100%}
+.fx-marker{left:18%;top:40%;width:64cqw;height:44cqw}
+.fx-marker svg{width:100%;height:100%;overflow:visible}
+.fx-marker path{stroke-dasharray:420;stroke-dashoffset:420;animation:fxDraw .8s ease-out .05s forwards}
+.fx-caption{left:7%;right:7%;bottom:15%;display:flex;justify-content:center;animation:fxUp .4s ease-out both}
+.fx-caption span.plate{background:rgba(251,248,243,.95);color:#3E2B18;font-weight:500;font-size:5cqw;line-height:1.3;padding:1.6cqw 3.4cqw;border-radius:2.6cqw;text-align:center}
+.fx-caption em{color:#A97A4A;font-style:italic;font-weight:600}
+.fx-flash{inset:0;background:#FBF8F3;animation:fxFlash .45s ease-out both}
+.fx-fade{inset:0;background:#1E1209;animation:fxFade 1.6s ease-in-out both}
+.fx-logo{left:0;right:0;bottom:9%;display:flex;flex-direction:column;align-items:center;gap:2.4cqw;animation:fxUp .7s ease-out both}
+.fx-logo img{width:52cqw;height:auto;filter:drop-shadow(0 .4cqw 2cqw rgba(30,18,8,.4))}
+.fx-logo span{color:#FBF8F3;font-size:3.6cqw;font-weight:500;letter-spacing:.18em;text-transform:uppercase;text-shadow:0 .3cqw 2cqw rgba(30,18,8,.5)}
+.fx-logo.scrim{inset:0;bottom:0;justify-content:flex-end;padding-bottom:12%;background:linear-gradient(to top,rgba(40,25,12,.72),rgba(40,25,12,0) 55%)}
+.fx-chip{left:5%;bottom:5%;background:rgba(30,18,8,.55);color:#FBF8F3;font-size:3.2cqw;font-weight:500;padding:1cqw 2.6cqw;border-radius:99px;animation:fxUp .3s ease-out both}
+@keyframes fxUp{from{opacity:0;transform:translateY(3cqw)}to{opacity:1;transform:none}}
+@keyframes fxPop{0%{opacity:0;transform:scale(.55) rotate(-4deg)}70%{opacity:1;transform:scale(1.05) rotate(1deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes fxDraw{to{stroke-dashoffset:0}}
+@keyframes fxFlash{0%{opacity:0}30%{opacity:.32}100%{opacity:0}}
+@keyframes fxFade{0%{opacity:0}45%{opacity:1}55%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fx,.fx path,.stage .media.kb{animation-duration:.01s!important}}
