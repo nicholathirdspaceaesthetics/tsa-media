@@ -156,7 +156,7 @@ function absorbUser(job, u, now) {
     const ended = parseDate(u.MembershipEndedDate);
     const expires = parseDate(u.MembershipExpiresDate);
     if (ended === null || (expires !== null && expires >= now)) {
-      job.cands.push({ id: u.UserId, ex: expires });
+      job.cands.push({ id: u.UserId, ex: expires, nm: [u.FirstName, u.LastName].filter(Boolean).join(' ').trim().slice(0, 60) });
     }
   }
 }
@@ -171,30 +171,37 @@ function classifyMember(res, cand, now) {
 
 async function checkMember(env, id, now) {
   const r = await cr(env, `/sales/members/${id}/status`, { StoreId: STORE_ID });
-  let next = null, last = null, prepaid = 0;
+  let next = null, last = null, prepaid = 0, npk = null, nam = null, lref = null, lpk = null, lam = null;
   for (const v of r.Invoices || []) {
     const due = parseDate(v.PaymentDue);
-    if (due !== null && due > now && (next === null || due < next)) next = due;
+    if (due !== null && due > now && (next === null || due < next)) { next = due; npk = v.PackageName; nam = v.AmountDue; }
     const paid = parseDate(v.PaymentMade);
     if (paid !== null && (last === null || paid > last)) last = paid;
+const lr = due !== null ? due : paid;
+if (lr !== null && (lref === null || lr > lref)) { lref = lr; lpk = v.PackageName; lam = v.AmountDue; }
     if (PREPAID_RE.test(v.PackageName || '') || (v.AmountDue || 0) >= PREPAID_AMOUNT) prepaid = 1;
   }
-  // Only dates and flags are kept. No names, emails or phone numbers.
-  return { st: r.MemberStatus === 'Frozen' ? 'F' : 'M', n: next, l: last, p: prepaid };
+  // Dates, flags, membership name and amount. No emails or phone numbers.
+const pk = next !== null ? npk : lpk, am = next !== null ? nam : lam;
+return { st: r.MemberStatus === 'Frozen' ? 'F' : 'M', n: next, l: last, p: prepaid, pk: String(pk || '').slice(0, 80), am: typeof am === 'number' ? am : (am != null && !isNaN(+am) ? +am : null) };
 }
 
 async function finalise(env, job, now) {
   const counts = { recurring: 0, prepaid: 0, frozen: 0, review: 0 };
   const memberIds = [];
-  for (const c of job.cands) {
+const mrows = [];
+for (const c of job.cands) {
     const res = job.res[c.id];
     if (!res) continue;
     const kind = classifyMember(res, c, now);
     counts[kind]++;
     if (kind !== 'review') memberIds.push(c.id);
+mrows.push({ n: c.nm || '', k: kind, pk: res.pk || '', am: typeof res.am === 'number' ? res.am : null, nx: res.n || null });
   }
-  const a = job.agg;
-  const today = aestDate(now);
+  mrows.sort((x, y) => x.n.localeCompare(y.n));
+await putJSON(env, 'memberlist', { at: now, rows: mrows });
+const a = job.agg;
+const today = aestDate(now);
 
   // Daily snapshot of member IDs (no names), used to work out who joined and who left.
   const snaps = (await getJSON(env, 'snaps')) || { byDate: {}, log: [] };
@@ -493,6 +500,53 @@ async function handleTidy(request, env) {
   }
 }
 
+const GR_KINDS = { partners: ['name', 'what', 'status', 'checked', 'notes'], events: ['name', 'date', 'owner', 'outcome', 'notes'], outreach: ['date', 'owner', 'what', 'leads'], ideas: ['idea', 'owner', 'status'] };
+async function handleGrassroots(request, env) {
+const body = await request.json().catch(() => ({}));
+const g = (await getJSON(env, 'grassroots')) || {};
+const kind = body.kind;
+if (!GR_KINDS[kind]) return Response.json({ error: 'Unknown list' }, { status: 400 });
+const list = Array.isArray(g[kind]) ? g[kind] : [];
+const clean = (f) => { const o = {}; for (const k of GR_KINDS[kind]) { if (f && f[k] != null && f[k] !== '') o[k] = String(f[k]).trim().slice(0, 300); } return o; };
+const who = cleanWho(body);
+if (body.action === 'add') {
+const f = clean(body.fields);
+if (!Object.keys(f).length) return Response.json({ error: 'Add some details first' }, { status: 400 });
+list.unshift({ id: crypto.randomUUID(), at: Date.now(), by: who, ...f });
+list.splice(300);
+} else if (body.action === 'update') {
+const r = list.find((x) => x.id === body.id);
+if (!r) return Response.json({ error: 'Not found' }, { status: 404 });
+Object.assign(r, clean(body.fields), { upd: Date.now(), updBy: who });
+} else if (body.action === 'delete') {
+const i = list.findIndex((x) => x.id === body.id);
+if (i >= 0) list.splice(i, 1);
+} else return Response.json({ error: 'Unknown action' }, { status: 400 });
+g[kind] = list;
+await putJSON(env, 'grassroots', g);
+return Response.json({ grassroots: g });
+}
+async function handleMNotices(request, env) {
+const body = await request.json().catch(() => ({}));
+let list = (await getJSON(env, 'mnotices')) || [];
+const who = cleanWho(body);
+const now = Date.now();
+const old = new Date(now + 10 * 3600e3 - 14 * 86400e3).toISOString().slice(0, 10);
+list = list.filter((n) => !n.until || n.until >= old);
+if (body.action === 'add') {
+const title = String(body.title || '').trim().slice(0, 140);
+if (!title) return Response.json({ error: 'Add a headline first' }, { status: 400 });
+list.unshift({ id: crypto.randomUUID(), title, details: String(body.details || '').trim().slice(0, 1500), until: /^\d{4}-\d{2}-\d{2}$/.test(body.until || '') ? body.until : '', for: (Array.isArray(body.for) ? body.for : []).filter((x) => PEOPLE.includes(x)), by: who || 'Someone', created: now, seen: {} });
+list.splice(60);
+} else if (body.action === 'seen') {
+const n = list.find((x) => x.id === body.id);
+if (n && who) { n.seen = n.seen || {}; n.seen[who] = now; }
+} else if (body.action === 'delete') {
+list = list.filter((x) => x.id !== body.id);
+} else return Response.json({ error: 'Unknown action' }, { status: 400 });
+await putJSON(env, 'mnotices', list);
+return Response.json({ mnotices: list });
+}
 async function handleTodos(request, env) {
   const body = await request.json().catch(() => ({}));
   let list = (await getJSON(env, 'todos')) || [];
@@ -884,10 +938,30 @@ details.mg summary{cursor:pointer;color:var(--accent);font-weight:500;margin:6px
 @media(max-width:560px){.hrow{grid-template-columns:1fr}}
 .pill{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .cls{display:grid;grid-template-columns:62px 1fr auto;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.cls:last-child{border-bottom:0}
+.big2{font-size:18px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink);margin:0 0 14px}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:20px 8px}
+.app{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;color:var(--ink);font-size:12.5px;font-weight:500;text-align:center;line-height:1.25;-webkit-tap-highlight-color:transparent}
+.app .ic{width:60px;height:60px;border-radius:17px;display:grid;place-items:center;box-shadow:0 3px 8px rgba(30,50,80,.18);transition:transform .15s}
+.app:active .ic,.app:hover .ic{transform:scale(.96)}
+.ic-svg svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.app .bd{position:absolute;top:-6px;left:calc(50% + 18px);background:#D93A2B;color:#fff;font-size:11px;font-weight:600;min-width:21px;height:21px;border-radius:11px;display:grid;place-items:center;padding:0 6px;box-shadow:0 0 0 2px var(--card)}
+.hcard{border-top:3px solid #3F6FAE}
+.nbox{border-top:3px solid #3F6FAE}.nhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.nlist{display:grid;gap:8px}
+.ncard{position:relative;background:#F2F7FC;border:1px solid #D3E2F3;border-left:4px solid #87BEC3;border-radius:10px;padding:10px 12px;color:#2F4A6B}
+.ncard.new{background:#E1ECF8;border-color:#BBD2EE;border-left-color:#3F6FAE}
+.ntag{position:absolute;top:9px;right:10px;background:#5C8CC9;color:#fff;font-size:11px;font-weight:600;padding:1px 9px;border-radius:99px}
+.nh{font-weight:600;font-size:15px;color:#2F4A6B;padding-right:46px;line-height:1.35}
+.nb{margin-top:5px;display:grid;gap:2px}.nbl{display:flex;font-weight:500;font-size:14px;line-height:1.4;color:#2F4A6B}.nbl .ne{flex:0 0 20px}.nbl .nt{flex:1;min-width:0;word-break:break-word}
+.nmeta{font-size:12px;font-weight:500;color:#5A7290;margin-top:7px}
+.nacts{display:flex;gap:6px;margin-top:7px}.nacts button.nbtn{background:#3F6FAE;padding:4px 12px;font-size:12px}.ncard button.ghost{color:#5A7290;border-color:#BBD2EE}
+.backbar{display:flex;align-items:center;gap:14px;padding:10px 16px}.backbar .big2{margin:0}
+.mtbl{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}.mtbl th{text-align:left;font-size:12px;color:var(--mute);font-weight:500;border-bottom:1px solid var(--line);padding:6px 8px}.mtbl td{padding:7px 8px;border-bottom:1px solid var(--line)}
+.mst{font-size:11px;padding:2px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}.mst.k-recurring{color:var(--ok)}.mst.k-prepaid{color:var(--t-studio)}.mst.k-frozen{color:var(--warn)}.mst.k-review{color:var(--bad)}
 </style></head><body>
 <div style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:#2B2421;padding:10px 16px;margin:0 0 12px;border-radius:12px;font:500 14px Poppins,system-ui,sans-serif"><a href="https://command-centre.nichola-b57.workers.dev/" target="_self" style="color:#fff;text-decoration:none">&#8592; Back to Command Centre</a><a href="https://claude.ai/artifact/WiM4Qjb1PXZ1kqqbdYEsqd" target="_blank" rel="noopener" style="color:#2B2421;background:#FFE14D;text-decoration:none;padding:5px 12px;border-radius:99px;font-weight:600">Sales strategy &#8599;</a></div>
 <header><div><h1>Club Pilates Sippy Downs</h1><div class="sub" id="status">Loading...</div></div>
-<div class="tabs"><button class="ghost" id="navDash">Dashboard</button><button class="ghost" id="navMeet">Meetings</button><button class="ghost" id="navRec">Recurring</button><button class="ghost" id="navInstr">Instructors</button><button class="ghost" id="navHist">To-do history</button><button class="ghost" id="refresh">Refresh now</button></div></header>
+<div class="tabs"><button class="ghost" id="navDash">Home</button><button class="ghost" id="navMeet">Meetings</button><button class="ghost" id="navRec">Recurring</button><button class="ghost" id="navInstr">Instructors</button><button class="ghost" id="navHist">To-do history</button><button class="ghost" id="refresh">Refresh now</button></div></header>
 <main id="main"></main>
 <script>
 const $=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='class')e.className=v;else if(x.startsWith('on'))e.addEventListener(x.slice(2),v);else e.setAttribute(x,v)}for(const c of k.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e};
@@ -1282,19 +1356,197 @@ function checklistManage(){
       $('span',{style:'display:flex;gap:6px;align-items:flex-start'},ownerPill(i.owner),$('button',{class:'ghost',onclick:()=>{if(confirm('Remove this job from the checklist?'))postCheck({action:'delete',id:i.id})}},'Remove'))))));
 }
 
-function render(){
-  const main=document.getElementById('main'),hist=location.hash==='#history',meet=location.hash==='#meetings',rec=location.hash==='#recurring';
-  document.getElementById('navDash').classList.toggle('on',!hist&&!meet&&!rec);document.getElementById('navRec').classList.toggle('on',rec);document.getElementById('navHist').classList.toggle('on',hist);document.getElementById('navMeet').classList.toggle('on',meet);
-  if(hist){main.replaceChildren(...historyView());return}
-  if(meet){main.replaceChildren(...meetingsView());return}
-  if(rec){main.replaceChildren(...recurringView());return}
-  const d=D;
-  main.replaceChildren(membersCard(d.summary),movementCard(d.summary),leadsCard(d.summary),stageCard(d.summary),hotLeadsCard(),lazeCard(),classesCard(d.classes),checklistCard(),
-    blankPanel('Staff activity','Calls and emails are not available from the ClubReady API. They come from the Lead Management activity dashboard, which needs a signed-in browser. Planned for a later version.'),
-    blankPanel('Marketing: cost per lead','Needs Meta ad spend for this studio. The ad account belongs to the franchisor, so spend will come from a scheduled Ads Manager report. Planned for a later version.'),
-    blankPanel('Money','Xero is not connected to this page yet. Planned for a later version.'),
-    todoCard(),linksCard());
+/* ---------- home: app icons, notice board and sections ---------- */
+const OWN_NAMES=['Anna','Tyson','Nichola','Simone'];
+const ICO={
+members:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+todo:'<svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>',
+checklists:'<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+sales:'<svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
+marketing:'<svg viewBox="0 0 24 24"><path d="M4 10v4l10 4V6z"/><path d="M14 9a3 3 0 0 1 0 6M7 15l1 5"/></svg>',
+grassroots:'<svg viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12c0-4 3-7 7-7 0 4-3 7-7 7z"/><path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>',
+finance:'<svg viewBox="0 0 24 24"><path d="M5 20V12M10 20V8M15 20v-5M20 20V5"/></svg>',
+studio:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+instructors:'<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M15 20c0-2 1.5-3.5 4-3.5"/></svg>',
+meetings:'<svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 13h8M8 17h6"/></svg>',
+recurring:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>',
+history:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
+links:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>'};
+const icoEl=k=>{const s=document.createElement('span');s.className='ic-svg';s.innerHTML=ICO[k]||'';return s};
+function myOpenTasks(){const me=getWho();const open=(D.todos||[]).filter(t=>!t.done&&!t.removed);return me?open.filter(t=>t.owner===me).length:open.filter(t=>t.due&&t.due<new Date(Date.now()+10*3600e3).toISOString().slice(0,10)).length}
+function reviewCount(){const s=D.summary;return s&&s.members?s.members.review:0}
+const APPS=[
+{k:'members',n:'Members',c:'#2F5E8E',badge:reviewCount},
+{k:'todo',n:'Staff to-do',c:'#5C8CC9',badge:myOpenTasks},
+{k:'checklists',n:'Checklists',c:'#4E6A80'},
+{k:'sales',n:'Sales',c:'#3F6FAE',badge:()=>typeof dueCount==='function'?dueCount():0},
+{k:'marketing',n:'Marketing',c:'#6E9CC9'},
+{k:'grassroots',n:'Grassroots',c:'#3E8A87'},
+{k:'finance',n:'Financials',c:'#3B5877'},
+{k:'studio',n:'Studio today',c:'#5FA3AA'},
+{k:'instructors',n:'Instructors',c:'#5A7B9C',href:'/instructors'},
+{k:'meetings',n:'Meetings',c:'#7C93AD'},
+{k:'recurring',n:'Recurring',c:'#5E7F9E'},
+{k:'history',n:'History',c:'#46596B'},
+{k:'links',n:'Links',c:'#6B8399'}];
+function appsCard(){
+return $('div',{class:'card wide hcard',id:'apps'},$('h2',{class:'big2'},'Studio applications'),
+$('div',{class:'apps'},APPS.map(a=>{const b=a.badge?a.badge():0;
+return $('a',{class:'app',href:a.href||('#'+a.k)},$('span',{class:'ic',style:'background:'+a.c},icoEl(a.k)),b?$('span',{class:'bd','aria-label':b+' waiting'},String(b)):null,$('span',{},a.n))})));
 }
+function backBar(title){
+return $('div',{class:'card wide backbar'},$('button',{class:'ghost',onclick:()=>{location.hash='';window.scrollTo(0,0)}},'‹ Home'),$('h2',{class:'big2',style:'margin:0'},title));
+}
+
+/* notice board: emoji per line, bold headline, short bullets */
+function nEmoji(s){
+const t=' '+String(s||'').toLowerCase()+' ';
+const R=[['⚠️',/\\b(urgent|important|essential|must|do not|don't)\\b/],['✅',/\\b(complete|completed|done|confirm|confirmed|tick|check|checked)\\b/],['🎁',/\\b(referral|referrals|refer|gift|giveaway)\\b/],['🏷️',/(\\$|\\b(price|prices|offer|offers|sale|discount|black friday)\\b)/],['🧦',/\\b(product|products|retail|merch|merchandise|socks|grip socks)\\b/],['🛍️',/\\b(collect|pick up|pickup)\\b/],['💳',/\\b(paid|payment|payments|prepaid)\\b/],['📦',/\\b(order|orders|delivery|arrived|received|stock)\\b/],['📅',/\\b(roster|schedule|shift|shifts|leave|holiday|holidays|closed|christmas|public holiday)\\b/],['🧘',/\\b(class|classes|reformer|chair|springboard|instructor|instructors|teach|teaching|cover)\\b/],['🎉',/\\b(milestone|milestones|celebrate|birthday|congratulations|welcome)\\b/],['🗓️',/\\b(book|booking|bookings|appointment|consult|intro)\\b/],['🧽',/\\b(clean|cleaning|tidy|laundry|towels|room)\\b/],['📣',/\\b(share|like|tag|instagram|facebook|post|social)\\b/],['👤',/\\b(member|members|client|clients)\\b/],['👥',/\\b(staff|team)\\b/],['📘',/\\b(training|policy|hr|waiver|education|workshop)\\b/]];
+for(const [e,re] of R)if(re.test(t))return e;
+return '';
+}
+function nParts(n){
+const strip=s=>s.replace(/^\\s*(\\d+[.)]|[-•*–])\\s+/,'').trim();
+let head=String(n.title||'').trim();
+let lines=String(n.details||'').split(/\\r?\\n/);
+const hl=head.split(/\\r?\\n/);head=hl[0].trim();if(hl.length>1)lines=hl.slice(1).concat(lines);
+if(head.length>110){const m=head.match(/^(.+?[.!?])\\s+(\\S.*)$/);if(m){head=m[1];lines.unshift(m[2])}}
+const out=[];
+lines.forEach(l=>{l=l.trim();if(!l)return;
+l.split(/\\s+(?=\\d+[.)]\\s)/).forEach(p=>{p=strip(p);if(!p)return;
+if(p.length>140){p.split(/(?<=[.!?])\\s+(?=[A-Z0-9"'(])/).forEach(x=>{x=strip(x);if(x)out.push(x)})}else out.push(p)})});
+return {head:strip(head)||head,bullets:out};
+}
+async function postNotice(b){
+const r=await fetch('/api/mnotices',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({who:getWho()},b))});
+if(!r.ok){alert('That did not save. Try again.');return false}
+const j=await r.json();D.mnotices=j.mnotices||[];render();return true;
+}
+function mNoticesCard(){
+const today=new Date(Date.now()+10*3600e3).toISOString().slice(0,10),me=getWho();
+const list=(D.mnotices||[]).filter(n=>!n.until||n.until>=today);
+const box=$('div',{class:'card wide nbox',id:'notice-board'});
+box.append($('div',{class:'nhead'},$('h2',{class:'big2',style:'margin:0'},'Notice board'),$('span',{class:'mute',style:'font-size:13px'},list.length?list.length+' up':'')));
+const wrap=$('div',{class:'nlist'});
+list.forEach(n=>{
+const seen=!!(me&&n.seen&&n.seen[me]);
+const isNew=!seen&&Date.now()-n.created<5*864e5;
+const p=nParts(n),he=nEmoji(p.head);
+const forTxt=(n.for&&n.for.length)?'For '+n.for.join(' and '):'For everyone';
+const card=$('div',{class:'ncard'+(isNew?' new':'')},
+isNew?$('span',{class:'ntag'},'New'):null,
+$('div',{class:'nh'},he?he+' ':'',p.head),
+p.bullets.length?$('div',{class:'nb'},p.bullets.map(b=>{const e=nEmoji(b);return $('div',{class:'nbl'},$('span',{class:'ne'},e||'•'),$('span',{class:'nt'},b))})):null,
+$('div',{class:'nmeta'},forTxt+' · '+(n.by||'Someone')+', '+fmtT(n.created)+(n.until?' · showing until '+n.until.split('-').reverse().join('/'):'')),
+$('div',{class:'nacts'},me&&!seen?$('button',{class:'nbtn',onclick:()=>postNotice({action:'seen',id:n.id})},'Got it'):null,
+$('button',{class:'ghost',style:'padding:4px 10px;font-size:12px',onclick:()=>{if(confirm('Take this notice down?'))postNotice({action:'delete',id:n.id})}},'Take down')));
+wrap.append(card);
+});
+box.append(wrap);
+if(!list.length)box.append($('div',{class:'mute'},'No notices up. Post one below for Anna, Tyson or the whole team.'));
+if(!me){const sel=$('select',{},$('option',{value:''},'Choose your name'),OWN_NAMES.map(x=>$('option',{value:x},x)));sel.addEventListener('change',()=>{if(sel.value){setWho(sel.value);render()}});box.append($('div',{class:'who',style:'margin-top:10px'},$('span',{},'Who is reading?'),sel))}
+const ti=$('input',{type:'text',maxlength:'140',placeholder:'Headline, e.g. New intro offer starts Monday',style:'width:100%;font-weight:600'});
+const dt=$('textarea',{class:'ta',maxlength:'1500',rows:'3',placeholder:'Details (optional). One point per line, or numbered steps.'});
+const un=$('input',{type:'date',title:'Hide after this day (optional)'});
+const fors=OWN_NAMES.map(x=>{const c=$('input',{type:'checkbox',value:x});return {x,c}});
+box.append($('details',{class:'mg',style:'margin-top:10px'},$('summary',{},'+ Post a notice'),
+$('div',{style:'display:grid;gap:8px;margin-top:8px'},ti,dt,
+$('div',{class:'chk'},$('span',{class:'mute'},'For (leave blank for everyone):'),fors.map(f=>$('label',{},f.c,f.x))),
+$('label',{class:'mute',style:'font-size:13px'},'Show until (optional) ',un),
+$('button',{style:'justify-self:start',onclick:async()=>{if(!ti.value.trim()){alert('Add a headline');return}if(!getWho()){alert('Choose your name first');return}
+await postNotice({action:'add',title:ti.value,details:dt.value,until:un.value,for:fors.filter(f=>f.c.checked).map(f=>f.x)})}},'Post notice'))));
+return box;
+}
+
+/* members list */
+const KLABEL={recurring:'Active',prepaid:'Paid up front',frozen:'Paused',review:'Needs a look'};
+function memberListCard(){
+const ml=D.memberlist;
+if(!ml||!Array.isArray(ml.rows)||!ml.rows.length)return blankPanel('Member list','The full list with names, memberships and what each person pays appears after the next full refresh from ClubReady. Press Refresh now, or it runs overnight.');
+const q=$('input',{type:'text',placeholder:'Search a name or membership',style:'flex:1;min-width:180px'});
+const f=$('select',{},$('option',{value:''},'All ('+ml.rows.length+')'),Object.keys(KLABEL).map(k=>$('option',{value:k},KLABEL[k]+' ('+ml.rows.filter(r=>r.k===k).length+')')));
+const tb=$('tbody',{});
+const money=v=>typeof v==='number'?'$'+v.toFixed(2):'';
+const day=ms=>ms?new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(ms)):'';
+const draw=()=>{const s=q.value.trim().toLowerCase(),k=f.value;
+const rows=ml.rows.filter(r=>(!k||r.k===k)&&(!s||(r.n+' '+r.pk).toLowerCase().includes(s)));
+tb.replaceChildren(...rows.map(r=>$('tr',{},$('td',{},r.n),$('td',{},$('span',{class:'mst k-'+r.k},KLABEL[r.k]||r.k)),$('td',{},r.pk||''),$('td',{style:'text-align:right;white-space:nowrap'},money(r.am)),$('td',{style:'white-space:nowrap'},day(r.nx)))));
+if(!rows.length)tb.append($('tr',{},$('td',{colspan:'5',class:'mute'},'Nobody matches.')))};
+q.addEventListener('input',draw);f.addEventListener('change',draw);draw();
+return $('div',{class:'card wide t-people',id:'member-list'},$('h2',{},'Member list'),
+$('div',{class:'add'},q,f),
+$('div',{style:'overflow-x:auto'},$('table',{class:'mtbl'},$('thead',{},$('tr',{},$('th',{},'Name'),$('th',{},'Status'),$('th',{},'Membership'),$('th',{style:'text-align:right'},'Paying'),$('th',{},'Next payment'))),tb)),
+$('div',{class:'note'},'Paying is the amount on the next invoice (or the latest one if none is due). Paused means frozen in ClubReady. Needs a look means no invoice ahead and nothing paid in the last 14 days. Names only: no phone numbers or emails are kept here.'),src('ClubReady API',ml.at));
+}
+
+/* grassroots */
+const GR={
+partners:{title:'🤝 Local partners',main:'name',fields:[['name','Business','text'],['what','What we have there (cards, display, offer)','text'],['status','Status','select',['Active','Prospect','Paused']],['checked','Last checked','date'],['notes','Notes','text']]},
+events:{title:'🎪 Community events',main:'name',fields:[['name','Event','text'],['date','Date','date'],['owner','Who','select',OWN_NAMES],['outcome','Leads or outcome','text'],['notes','Notes','text']]},
+outreach:{title:'📍 Outreach log',main:'what',fields:[['date','Date','date'],['owner','Who','select',OWN_NAMES],['what','What we did','text'],['leads','Leads','number']]},
+ideas:{title:'💡 Ideas board',main:'idea',fields:[['idea','Idea','text'],['owner','Who','select',OWN_NAMES],['status','Status','select',['Idea','Trying','Done','Parked']]]}};
+async function postGR(b){
+if(!getWho()){alert('Choose your name first (on the Staff to-do or Notice board)');return false}
+const r=await fetch('/api/grassroots',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({who:getWho()},b))});
+if(!r.ok){alert('That did not save. Try again.');return false}
+const j=await r.json();D.grassroots=j.grassroots||{};render();return true;
+}
+function grCard(kind){
+const cfg=GR[kind],rows=((D.grassroots||{})[kind])||[];
+const ins=cfg.fields.map(([k,l,t,opts])=>{let el;if(t==='select'){el=$('select',{},$('option',{value:''},l),opts.map(o=>$('option',{value:o},o)))}else{el=$('input',{type:t,placeholder:l,title:l,maxlength:'300'});if(t==='text')el.style.flex='1'}return {k,el}});
+const month=new Date(Date.now()+10*3600e3).toISOString().slice(0,7);
+const extra=kind==='outreach'?' · '+rows.filter(r=>(r.date||'').startsWith(month)).reduce((a,r)=>a+(+r.leads||0),0)+' leads this month':'';
+const sorted=rows.slice().sort((a,b)=>String(b.date||b.checked||'').localeCompare(String(a.date||a.checked||''))||b.at-a.at);
+return $('div',{class:'card t-leads',id:'gr-'+kind},$('h2',{},cfg.title+' ('+rows.length+')'+extra),
+sorted.length?sorted.slice(0,60).map(r=>$('div',{class:'row',style:'flex-wrap:wrap'},
+$('span',{style:'flex:1;min-width:160px'},$('div',{style:'font-weight:600'},r[cfg.main]||'(no name)'),
+$('div',{class:'mute',style:'font-size:12px'},cfg.fields.filter(([k])=>k!==cfg.main&&k!=='status'&&r[k]).map(([k,l])=>(k==='leads'?r[k]+' leads':k==='checked'?'checked '+r[k]:r[k])).join(' · '))),
+$('span',{style:'display:flex;gap:6px;align-items:center'},
+cfg.fields.some(([k])=>k==='status')?(()=>{const opts=cfg.fields.find(([k])=>k==='status')[3];const s=$('select',{style:'font-size:12px;padding:3px 8px'},opts.map(o=>$('option',{value:o},o)));s.value=r.status||opts[0];s.addEventListener('change',()=>postGR({action:'update',kind,id:r.id,fields:{status:s.value}}));return s})():null,
+kind==='partners'?$('button',{class:'ghost',style:'padding:3px 8px;font-size:12px',onclick:()=>postGR({action:'update',kind,id:r.id,fields:{checked:new Date(Date.now()+10*3600e3).toISOString().slice(0,10)}})},'Checked today'):null,
+$('button',{class:'ghost',style:'padding:3px 8px;font-size:12px',onclick:()=>{if(confirm('Remove this?'))postGR({action:'delete',kind,id:r.id})}},'Remove')))):$('div',{class:'mute'},'Nothing yet.'),
+$('details',{class:'mg',style:'margin-top:8px'},$('summary',{},'+ Add'),$('div',{class:'arow',style:'margin-top:6px'},ins.map(i=>i.el),
+$('button',{onclick:()=>{const fields={};ins.forEach(i=>{if(i.el.value)fields[i.k]=i.el.value});if(!fields[cfg.main]){alert('Fill in '+cfg.fields.find(([k])=>k===cfg.main)[1]);return}postGR({action:'add',kind,fields})}},'Add'))));
+}
+function marketingCard(){
+const L=[['Club Pilates approvals','https://claude.ai/artifact/BhzZ3Rfof5rx6yb5s6Xuxu','Approve posts, stories and ads before they go out'],['Sales strategy','https://claude.ai/artifact/WiM4Qjb1PXZ1kqqbdYEsqd','Offers and campaign plan'],['Instagram @clubpilatessippy','https://www.instagram.com/clubpilatessippy/','Stories, comments and messages'],['Sales & Funnels','https://claude.ai/artifact/Rm5s9P78AS7Li1WedjvwkY','Weekly leads, intros and joins']];
+return $('div',{class:'card wide t-meet'},$('h2',{},'Marketing'),L.map(([n,u,d])=>$('div',{class:'lk'},$('span',{},$('a',{href:u,target:'_blank',rel:'noopener'},n),$('div',{class:'nt'},d)))),
+$('div',{class:'note'},'Content tasks (plan socials, milestones reel, Google profile photo) stay on the Staff to-do list.'));
+}
+
+function financeCard(){
+const f=D.finance;
+if(!f||!f.at)return $('div',{class:'card wide t-tasks'},$('h2',{},'Financials'),$('div',{style:'font-weight:600;margin-bottom:4px'},'Club Pilates Xero is not connected yet.'),$('div',{class:'mute',style:'font-size:14px'},'Once it is, this shows the month so far: income, expenses, net profit, cash in the bank and bills owing, refreshed every Monday morning.'),$('div',{class:'note'},'Manager view only. Instructors never see this page.'));
+const m=v=>typeof v==='number'?(v<0?'-$':'$')+Math.abs(v).toLocaleString('en-AU',{maximumFractionDigits:0}):dash;
+const R=[['Income',f.income],['Expenses',f.expenses],['Net profit',f.net],['Cash in the bank',f.cash],['Bills owing',f.payables],['Owed to us',f.receivables]].filter(r=>r[1]!=null);
+return $('div',{class:'card wide t-tasks'},$('h2',{},'Financials'+(f.period?' · '+f.period:'')),R.map(([k,v])=>$('div',{class:'row'},$('span',{},k),$('span',{style:'font-weight:600'+(k==='Net profit'&&v<0?';color:var(--bad)':'')},m(v)))),src('Xero',f.at));
+}
+const SECT={members:'Members',todo:'Staff to-do',checklists:'Checklists',sales:'Sales',marketing:'Marketing',grassroots:'Grassroots',finance:'Financials',studio:'Studio today',links:'Useful links',history:'To-do history',meetings:'Meetings',recurring:'Recurring tasks'};
+function render(){
+const main=document.getElementById('main'),h=location.hash.slice(1),d=D;
+const k=SECT[h]?h:'';
+document.getElementById('navDash').classList.toggle('on',!['history','meetings','recurring'].includes(k));document.getElementById('navRec').classList.toggle('on',k==='recurring');document.getElementById('navHist').classList.toggle('on',k==='history');document.getElementById('navMeet').classList.toggle('on',k==='meetings');
+document.body.classList.toggle('home',!k);
+if(!k){main.replaceChildren(appsCard(),mNoticesCard());return}
+const B=backBar(SECT[k]);
+const V={
+members:()=>[memberListCard(),membersCard(d.summary),movementCard(d.summary)],
+todo:()=>[todoCard()],
+checklists:()=>[checklistCard()],
+sales:()=>[leadsCard(d.summary),stageCard(d.summary),hotLeadsCard(),lazeCard(),
+blankPanel('Meta: cost per lead','The Club Pilates ad account belongs to the franchisor, so Meta spend and cost per lead appear here once the franchisor login is connected to Meta. New leads and the funnel above come straight from ClubReady.'),
+blankPanel('Staff calls and emails','Not available from the ClubReady API. They come from the Lead Management activity dashboard, which needs a signed-in browser.')],
+marketing:()=>[marketingCard()],
+grassroots:()=>['partners','events','outreach','ideas'].map(grCard),
+finance:()=>[financeCard()],
+studio:()=>[classesCard(d.classes)],
+links:()=>[linksCard()],
+history:()=>historyView(),
+meetings:()=>meetingsView(),
+recurring:()=>recurringView()};
+main.replaceChildren(B,...V[k]());
+}
+window.addEventListener('hashchange',()=>window.scrollTo(0,0));
 
 async function load(){
   const r=await fetch('/api/data');if(r.status===401){location.reload();return}
@@ -2725,10 +2977,13 @@ export default {
     if (url.pathname === '/api/data') {
       const [summary, classes, todos, meta, job, todolog, laze, links, meetings, recurring, checklist, checks, snaps] = await Promise.all(['summary', 'classes', 'todos', 'meta', 'job', 'todolog', 'laze', 'links', 'meetings', 'recurring', 'checklist', 'checks', 'snaps'].map((k) => getJSON(env, k)));
       if (summary) { const mt = movementMtd(snaps, Date.now()); if (mt) { summary.movement = summary.movement || {}; summary.movement.mtd = mt; } }
-      return Response.json({ summary, classes, todos: todos || [], todolog: todolog || [], laze: laze || null, meetings: Array.isArray(meetings) ? meetings : [], recurring: Array.isArray(recurring) ? recurring : [], checklist: await loadChecklist(env), checks: checks || {}, links: Array.isArray(links) ? links : DEFAULT_LINKS, meta: meta || {}, job: job ? { phase: job.phase, page: job.page, idx: job.idx, total: job.cands ? job.cands.length : 0, errors: job.errors || 0 } : null }, { headers: { 'cache-control': 'no-store' } });
+      const [memberlist, grassroots, mnotices, finance] = await Promise.all(['memberlist', 'grassroots', 'mnotices', 'finance'].map((k) => getJSON(env, k)));
+return Response.json({ memberlist, grassroots: grassroots || {}, mnotices: Array.isArray(mnotices) ? mnotices : [], finance, summary, classes, todos: todos || [], todolog: todolog || [], laze: laze || null, meetings: Array.isArray(meetings) ? meetings : [], recurring: Array.isArray(recurring) ? recurring : [], checklist: await loadChecklist(env), checks: checks || {}, links: Array.isArray(links) ? links : DEFAULT_LINKS, meta: meta || {}, job: job ? { phase: job.phase, page: job.page, idx: job.idx, total: job.cands ? job.cands.length : 0, errors: job.errors || 0 } : null }, { headers: { 'cache-control': 'no-store' } });
     }
     if (url.pathname === '/api/tidy' && request.method === 'POST') return handleTidy(request, env)
     if (url.pathname === '/api/todos' && request.method === 'POST') return handleTodos(request, env);
+if (url.pathname === '/api/grassroots' && request.method === 'POST') return handleGrassroots(request, env);
+if (url.pathname === '/api/mnotices' && request.method === 'POST') return handleMNotices(request, env);
     if (url.pathname === '/api/links' && request.method === 'POST') return handleLinks(request, env);
     if (url.pathname === '/api/meetings' && request.method === 'POST') return handleMeetings(request, env);
     if (url.pathname === '/api/recurring' && request.method === 'POST') return handleRecurring(request, env);
