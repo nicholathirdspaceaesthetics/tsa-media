@@ -473,6 +473,26 @@ const loginPage = (msg = '') => pageShell('Studio dashboard', `<h2 style="margin
 
 const PEOPLE = ['Anna', 'Tyson', 'Nichola', 'Simone'];
 
+async function handleTidy(request, env) {
+  const b = await request.json().catch(() => ({}));
+  const text = String(b.text || '').trim().slice(0, 1500);
+  if (!text) return Response.json({ text: '' });
+  if (!env.AI) return Response.json({ text: text.slice(0, 300) });
+  try {
+    const out = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', { messages: [
+      { role: 'system', content: 'You turn a spoken note into a short, clear task for a Pilates studio team to-do list. Use British English. Keep every name, number, date, time, reason and action, including when someone is away or back. Start with the action, for example: Call Sarah Jones about her freeze, she is away until mid-January. Do it by Friday. Remove filler words, repetition and false starts. Write one or two short sentences, ideally under 200 characters. Do not add anything that was not said. Reply with the task text only, with no quotes or preamble.' },
+      { role: 'user', content: text }], max_tokens: 160 });
+    const c0 = out && out.choices && out.choices[0] && out.choices[0].message ? out.choices[0].message.content : '';
+    let t = String((out && out.response) || c0 || (out && out.result && out.result.response) || '').trim();
+    while (t.startsWith('"') || t.startsWith("'")) t = t.slice(1);
+    while (t.endsWith('"') || t.endsWith("'")) t = t.slice(0, -1);
+    if (!t || t.length > 300) t = text.slice(0, 300);
+    return Response.json({ text: t });
+  } catch (e) {
+    return Response.json({ text: text.slice(0, 300), error: 'tidy failed: ' + String((e && e.message) || e).slice(0, 200) });
+  }
+}
+
 async function handleTodos(request, env) {
   const body = await request.json().catch(() => ({}));
   let list = (await getJSON(env, 'todos')) || [];
@@ -506,6 +526,14 @@ async function handleTodos(request, env) {
     if (!t) return Response.json({ error: 'Task not found' }, { status: 404 });
     list = list.filter((x) => x.id !== body.id);
     note('removed', t);
+  } else if (body.action === 'due') {
+    const t = list.find((x) => x.id === body.id);
+    if (!t) return Response.json({ error: 'Task not found' }, { status: 404 });
+    const nd = String(body.due || '').trim();
+    if (nd && !(nd.length === 10 && !isNaN(Date.parse(nd)))) return Response.json({ error: 'Pick a date' }, { status: 400 });
+    const was = t.due || '';
+    t.due = nd;
+    note('date changed', t, (was || 'no date') + ' to ' + (nd || 'no date'));
   } else if (body.action === 'share') {
     const t = list.find((x) => x.id === body.id);
     if (!t) return Response.json({ error: 'Task not found' }, { status: 404 });
@@ -857,6 +885,7 @@ details.mg summary{cursor:pointer;color:var(--accent);font-weight:500;margin:6px
 .pill{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .cls{display:grid;grid-template-columns:62px 1fr auto;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.cls:last-child{border-bottom:0}
 </style></head><body>
+<div style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:#2B2421;padding:10px 16px;margin:0 0 12px;border-radius:12px;font:500 14px Poppins,system-ui,sans-serif"><a href="https://command-centre.nichola-b57.workers.dev/" target="_self" style="color:#fff;text-decoration:none">&#8592; Back to Command Centre</a><a href="https://claude.ai/artifact/WiM4Qjb1PXZ1kqqbdYEsqd" target="_blank" rel="noopener" style="color:#2B2421;background:#FFE14D;text-decoration:none;padding:5px 12px;border-radius:99px;font-weight:600">Sales strategy &#8599;</a></div>
 <header><div><h1>Club Pilates Sippy Downs</h1><div class="sub" id="status">Loading...</div></div>
 <div class="tabs"><button class="ghost" id="navDash">Dashboard</button><button class="ghost" id="navMeet">Meetings</button><button class="ghost" id="navRec">Recurring</button><button class="ghost" id="navInstr">Instructors</button><button class="ghost" id="navHist">To-do history</button><button class="ghost" id="refresh">Refresh now</button></div></header>
 <main id="main"></main>
@@ -995,6 +1024,30 @@ function hotLeadsCard(){
     $('div',{class:'note'},'Any open task with #hotlead in it appears here, soonest follow-up first. Tick it when followed up. Full names are fine, but never phone numbers, emails or health details. Those stay in ClubReady.'));
 }
 
+function voiceBtn(input,owner,notesIn,add){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const b=$('button',{type:'button',class:'ghost',title:'Speak a task. It saves when you stop talking.',style:'font-weight:700'},'Voice note');
+  if(!SR){b.onclick=()=>{input.focus();alert('Tap the task box, then use the microphone on your phone keyboard to speak.')};return b}
+  let rec=null,said='';
+  const reset=()=>{b.textContent='Voice note';b.style.background='';b.style.color='';b.style.borderColor='';b.disabled=false};
+  b.onclick=()=>{
+    if(rec){rec.stop();return}
+    said='';rec=new SR();rec.lang='en-AU';rec.interimResults=true;rec.continuous=false;
+    if(owner.value==='Anyone')owner.value='Anna';
+    b.textContent='Listening... tap to stop';b.style.background='#E8461E';b.style.color='#fff';b.style.borderColor='#E8461E';
+    rec.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;said=t.trim();input.value=said.slice(0,300)};
+    rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')alert('Allow the microphone for this page in your browser settings, then try again.')};
+    rec.onend=async()=>{rec=null;
+      if(!said){reset();return}
+      b.textContent='Saving...';b.disabled=true;
+      try{const r=await fetch('/api/tidy',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:said})});const j=await r.json();if(j&&j.text)input.value=j.text}catch(err){}
+      if(input.value.trim()!==said)notesIn.value=(notesIn.value?notesIn.value+' ':'')+'Spoken: '+said.slice(0,900);
+      try{await add()}catch(err){}
+      reset()};
+    try{rec.start()}catch(err){rec=null;reset()}
+  };
+  return b;
+}
 function todoCard(){
   const input=$('input',{type:'text',placeholder:'Add a task (add #hotlead for a hot lead)',maxlength:'300'});
   const owner=$('select',{},['Anna','Tyson','Nichola','Simone','Anyone'].map(o=>$('option',{value:o},o)));owner.value='Anyone';
@@ -1011,6 +1064,7 @@ function todoCard(){
     addMsg='';
     await postTodo({action:'add',text:input.value,owner:owner.value,due:due.value,notes:notesIn.value,shared:share.checked,high:hiIn.checked})};
   input.addEventListener('keydown',e=>{if(e.key==='Enter')add()});
+  const dueEl=(t,urg)=>{const col=urg===' od'?'color:var(--bad);border-color:var(--bad)':urg===' dt'?'color:var(--warn);border-color:var(--warn)':'';const di=$('input',{type:'date',title:'Change the due date',style:'border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer'});di.value=t.due||'';di.addEventListener('change',()=>postTodo({action:'due',id:t.id,due:di.value}));return $('label',{class:'pill',style:col+';cursor:pointer',title:'Change the due date'},t.due?(urg===' od'?'overdue, was ':'due '):'add a date ',di)};
   const taskEl=t=>{
     const notes=$('textarea',{placeholder:'Add a note (saves when you click away)',maxlength:'1000',rows:'1'});notes.value=t.notes||'';
     const ownSel=$('select',{class:'own pill own o-'+(['Anna','Tyson','Nichola','Simone'].includes(t.owner)?t.owner:'Anyone'),title:'Reassign this task'},['Anna','Tyson','Nichola','Simone','Anyone'].map(o=>$('option',{value:o},'For '+o)));ownSel.value=t.owner;
@@ -1020,7 +1074,7 @@ function todoCard(){
     return $('div',{class:'todo'+(t.done?' done':'')+urg+(t.high&&!t.done?' hi':'')},
       $('input',{type:'checkbox',title:'Tick when complete',...(t.done?{checked:''}:{}),onchange:()=>postTodo({action:'toggle',id:t.id})}),
       $('div',{class:'body'},$('div',{class:'t'},t.text),
-        $('div',{class:'meta'},t.high&&!t.done?$('span',{class:'pill hi'},'High priority'):null,t.done?ownerPill(t.owner):ownSel,t.recurId?$('span',{class:'pill'},'repeating'):null,t.shared?$('span',{class:'pill',style:'color:var(--t-meet);border-color:var(--t-meet)'},'shared with instructors'):null,t.due?$('span',{class:'pill',style:urg===' od'?'color:var(--bad);border-color:var(--bad)':urg===' dt'?'color:var(--warn);border-color:var(--warn)':''},(urg===' od'?'overdue, was ':'due ')+fmtDay(t.due)):null,
+        $('div',{class:'meta'},t.high&&!t.done?$('span',{class:'pill hi'},'High priority'):null,t.done?ownerPill(t.owner):ownSel,t.recurId?$('span',{class:'pill'},'repeating'):null,t.shared?$('span',{class:'pill',style:'color:var(--t-meet);border-color:var(--t-meet)'},'shared with instructors'):null,(t.done?(t.due?$('span',{class:'pill'},'due '+fmtDay(t.due)):null):dueEl(t,urg)),
           $('span',{class:'pill'},'added '+fmtD(t.created)+(t.createdBy?' by '+t.createdBy:'')),
           t.done?$('span',{class:'pill',style:'color:var(--ok);border-color:var(--ok)'},'completed '+fmtT(t.doneAt)+(t.doneBy?' by '+t.doneBy:'')):null),
         notes),
@@ -1043,7 +1097,7 @@ function todoCard(){
   if(!items.length)list.append($('div',{class:'mute'},'Nothing on the list.'));
   return $('div',{class:'card wide t-tasks'},$('h2',{},'Team to-do list'),
     $('div',{class:'who'},$('span',{},'Who is using this screen?'),me),
-    $('div',{class:'add'},input,owner,due,notesIn,hiLbl,shareLbl,$('button',{onclick:add},'Add')),msg,list,
+    $('div',{class:'add'},input,voiceBtn(input,owner,notesIn,add),owner,due,notesIn,hiLbl,shareLbl,$('button',{onclick:add},'Add')),msg,list,
     $('div',{class:'note'},'Each person has their own column, with urgent and overdue tasks at the top. Your own column is outlined once you choose your name. Tick the box when a task is done and the date, time and name are recorded. To hand a task to someone else, change the name on it and add a handover note. Urgent tasks sit at the top in red. Removed tasks stay in the history. Changes show for everyone when the page is next opened or refreshed.'));
 }
 
@@ -1262,13 +1316,13 @@ document.getElementById('navRec').addEventListener('click',()=>{location.hash='r
 window.addEventListener('hashchange',render);
 document.getElementById('refresh').addEventListener('click',async e=>{e.target.disabled=true;e.target.textContent='Refreshing...';await fetch('/api/refresh',{method:'POST'});setTimeout(async()=>{await load();e.target.disabled=false;e.target.textContent='Refresh now'},4000)});
 load();
-</script></body></html>`;
+</script><a href="https://command-centre.nichola-b57.workers.dev/" target="_self" rel="noopener" title="Back to your Command Centre" onclick="window.location.assign(this.href);return false" style="position:fixed;left:16px;bottom:16px;z-index:2147483647;pointer-events:auto;background:#2B2421;color:#fff;font:500 13px Poppins,system-ui,sans-serif;padding:9px 15px;border-radius:99px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.18)">&#8592; Command Centre</a></body></html>`;
 
 // ---------- instructor dashboard ----------
 // The Google Sheet is the master roster. The dashboard reads it (published or link-shared CSV),
 // compares it with ClubReady's class schedule and lists every class that needs changing in ClubReady.
 const INSTR_STALE_MS = 20 * 60 * 1000;
-const CR_WINDOW_DAYS = 14;
+const CR_WINDOW_DAYS = 35;
 const MONTH_NUM = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 
 const cleanWho = (b) => (PEOPLE.includes(b.who) ? b.who : String(b.who || '').replace(/[^A-Za-z .'-]/g, '').trim().slice(0, 30));
@@ -1387,22 +1441,95 @@ function normaliseSheetUrl(raw) {
 async function instrSync(env, force) {
   const now = Date.now();
   const ro = await loadRoster(env);
-  const rows = ro.rows.map(rosterOut);
   let c = await getJSON(env, 'icr');
   if (force || !c || now - c.at > INSTR_STALE_MS) {
     c = { at: now, cr: [], crError: null, crRange: null };
     try {
       const from = aestDate(now), to = aestDate(now + (CR_WINDOW_DAYS - 1) * DAY);
-      const list = await cr(env, '/scheduling/class-schedule', { StoreID: STORE_ID, FromDate: from, ToDate: to });
+      let list = [];
+      for (let s = 0; s < CR_WINDOW_DAYS; s += 14) { const f = aestDate(now + s * DAY), t = aestDate(now + Math.min(CR_WINDOW_DAYS - 1, s + 13) * DAY); const part = await cr(env, '/scheduling/class-schedule', { StoreID: STORE_ID, FromDate: f, ToDate: t }); if (Array.isArray(part)) list = list.concat(part); }
+      if (!list.length) throw new Error('ClubReady returned no classes for the next 5 weeks');
       c.crRange = [from, to];
       c.cr = (Array.isArray(list) ? list : []).map((x) => {
         const d = parseDate(x.Date);
-        return { date: d !== null ? aestDateFromUtcDay(d) : null, start: timeMins(x.StartTime), title: String(x.Title || '').slice(0, 60), who: [x.InstructorFirstName, x.InstructorLastName].filter(Boolean).join(' ').slice(0, 40), first: String(x.InstructorFirstName || '').slice(0, 30) };
+        return { date: d !== null ? aestDateFromUtcDay(d) : null, start: timeMins(x.StartTime), title: String(x.Title || '').slice(0, 60), who: [x.InstructorFirstName, x.InstructorLastName].filter(Boolean).join(' ').slice(0, 40), first: String(x.InstructorFirstName || '').slice(0, 30), end: timeMins(x.EndTime), classId: Number(x.ClassId) || null, insId: Number(x.InstructorId) || null };
       }).filter((x) => x.date && x.start !== null);
     } catch (e) { c.crError = String(e.message || e).slice(0, 180); }
     await putJSON(env, 'icr', c);
+    if (!c.crError && c.cr.length) await crLearn(env, c.cr, ro);
   }
+  const rows = ro.rows.map(rosterOut);
   return { at: c.at, state: 'ok', rows, cr: c.cr, crRange: c.crRange, crError: c.crError, sheetError: null, noStyle: !rows.some((r) => r.style), log: (ro.log || []).slice(0, 80) };
+}
+
+
+// Remembers ClubReady class types (name -> ClassId) and trainers (first name -> id) seen in the schedule,
+// and copies the real class name onto roster rows that match by date and start time and have no name yet.
+async function crLearn(env, list, ro) {
+  const map = (await getJSON(env, 'icrmap')) || { types: {}, trainers: {} };
+  for (const c of list) {
+    if (c.classId && c.title) map.types[c.title] = c.classId;
+    if (c.insId && c.first) map.trainers[c.first.toLowerCase()] = { id: c.insId, name: c.who };
+  }
+  await putJSON(env, 'icrmap', map);
+  const by = new Map(); for (const c of list) { const k = c.date + '|' + c.start; if (!by.has(k)) by.set(k, c); }
+  let n = 0;
+  for (const r of ro.rows) {
+    if (r.style) continue;
+    const hit = by.get(r.date + '|' + r.start);
+    if (hit && hit.title) { r.style = hit.title.slice(0, 60); r.styleSrc = 'ClubReady'; n++; }
+  }
+  if (n) { ro.log = ro.log || []; ro.log.unshift({ at: Date.now(), who: 'ClubReady', summary: 'Copied ' + n + ' class name' + (n === 1 ? '' : 's') + ' from ClubReady' }); ro.log = ro.log.slice(0, 300); await putJSON(env, 'iroster', ro); }
+}
+
+// ClubReady classes in the window that have no roster row at the same date and time.
+function crExtras(sync) {
+  if (sync.crError || !sync.crRange) return [];
+  const have = new Set((sync.rows || []).map((r) => r.date + '|' + r.start));
+  const last = (sync.rows || []).reduce((m, r) => (r.date > m ? r.date : m), '');
+  return (sync.cr || []).filter((c) => c.date <= last && !have.has(c.date + '|' + c.start)).map((c) => ({ date: c.date, start: c.start, label: minsLabel(c.start), end: c.end, title: c.title, who: c.who, first: c.first }));
+}
+
+// Creates one class in ClubReady (the API has a create door, but no cancel or change-instructor door).
+async function crCreateClass(env, row, classId, trainerId) {
+  if (!env.CR_API_KEY) throw new Error('CR_API_KEY is not set');
+  const hh = String(Math.floor(row.start / 60)).padStart(2, '0'), mm = String(row.start % 60).padStart(2, '0');
+  const when = row.date + ' ' + hh + ':' + mm + ':00';
+  const params = { ApiKey: env.CR_API_KEY, StoreId: String(STORE_ID), ClassId: String(classId), ClassDateTime: when };
+  if (trainerId) params.TrainerId = String(trainerId);
+  if (row.altName) params.AlternateClassName = row.altName;
+  const body = { StoreId: STORE_ID, ClassId: classId, ClassDateTime: when };
+  if (trainerId) body.TrainerId = trainerId;
+  const r = await fetch(CR_BASE + '/scheduling/class-schedule?' + new URLSearchParams(params), { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Forwarded-For': '127.0.0.1' }, body: JSON.stringify(body) });
+  const txt = (await r.text()).split(env.CR_API_KEY).join('[key]').slice(0, 400);
+  if (!r.ok) throw new Error('ClubReady said ' + r.status + ': ' + txt.replace(/\s+/g, ' ').slice(0, 200));
+  let j = null; try { j = JSON.parse(txt); } catch (e) { /* not JSON */ }
+  if (j && j.ResponseStatus && j.ResponseStatus.ErrorCode) throw new Error('ClubReady said: ' + (j.ResponseStatus.Message || j.ResponseStatus.ErrorCode));
+  return txt;
+}
+
+// Daily check: compares the roster with ClubReady once a day and keeps one task for Anna up to date.
+async function dailyScheduleCheck(env, now) {
+  const day = aestDate(now);
+  const last = (await getJSON(env, 'icheck')) || {};
+  if (last.day === day) return false;
+  const sync = await instrSync(env, true);
+  const ticks = (await getJSON(env, 'ichanges')) || {};
+  const cmp = instrCompare(sync, ticks);
+  const open = cmp.changes.filter((c) => !c.done), extra = crExtras(sync);
+  const check = { day, at: now, open: open.length, extra: extra.length, crError: sync.crError || null };
+  await putJSON(env, 'icheck', check);
+  let todos = (await getJSON(env, 'todos')) || [];
+  const t = todos.find((x) => !x.done && x.rosterTag === 'daily');
+  const n = open.length + extra.length;
+  if (n) {
+    const text = 'ClubReady schedule check: ' + n + ' difference' + (n === 1 ? '' : 's') + ' between the roster and ClubReady';
+    const notes = (open.length ? open.length + ' roster class' + (open.length === 1 ? '' : 'es') + ' not right in ClubReady. ' : '') + (extra.length ? extra.length + ' ClubReady class' + (extra.length === 1 ? '' : 'es') + ' not on the roster. ' : '') + 'See the ClubReady changes tab on the instructors dashboard. Checked ' + day + '.';
+    if (t) { t.text = text; t.notes = notes; t.due = day; }
+    else { todos.unshift({ id: crypto.randomUUID(), text, owner: 'Anna', due: day, notes, done: false, created: now, createdBy: 'Daily check', doneAt: null, doneBy: '', rosterTag: 'daily' }); trimTodos(todos); }
+    await putJSON(env, 'todos', todos);
+  } else if (t) { t.done = true; t.doneAt = now; t.doneBy = 'Daily check'; t.notes += ' All matched on ' + day + '.'; await putJSON(env, 'todos', todos); }
+  return true;
 }
 
 function instrCompare(sync, ticks) {
@@ -1450,7 +1577,7 @@ async function instrData(env, force) {
   content.i_etasks = await loadEduTasks(env);
   const todos = ((await getJSON(env, 'todos')) || []).filter((t) => t.shared);
   const names = [...new Set((sync.rows || []).flatMap((r) => [r.instructor, r.was].concat((r.offers || []).map((o) => o.name))).map((n) => String(n || '').split(/\s+/)[0]).filter((n) => n && n !== 'Anna'))].sort();
-  return { rosterLog: sync.log || [], state: sync.state || 'ok', at: sync.at, sheetUrlSet: sync.state !== 'nosheet', sheetError: sync.sheetError || null, crError: sync.crError || null, noStyle: !!sync.noStyle, crRange: sync.crRange || null, rows: cmp.rows, changes: cmp.changes, todos, content, names };
+  return { rosterLog: sync.log || [], state: sync.state || 'ok', at: sync.at, sheetUrlSet: sync.state !== 'nosheet', sheetError: sync.sheetError || null, crError: sync.crError || null, noStyle: !!sync.noStyle, crRange: sync.crRange || null, rows: cmp.rows, changes: cmp.changes, todos, content, names, crExtra: sync.state === 'nosheet' ? [] : crExtras(sync), crMap: (await getJSON(env, 'icrmap')) || { types: {}, trainers: {} }, icheck: (await getJSON(env, 'icheck')) || null };
 }
 
 // Content kinds: [maxLength, required, type]
@@ -1459,6 +1586,7 @@ const ICONTENT = {
   plans: { key: 'i_plans', fields: { title: [120, 1], style: [60], level: [40], mins: [10], plan: [3000], link: [400, 0, 'url'] } },
   resources: { key: 'i_res', fields: { label: [100, 1], url: [400, 1, 'url'], note: [200], cat: [40] } },
   events: { key: 'i_events', fields: { title: [120, 1], date: [10, 1, 'date'], time: [40], details: [800] } },
+  notices: { key: 'i_notices', fields: { title: [140, 1], details: [1000], until: [10, 0, 'date'] } },
   unavail: { key: 'i_unavail', fields: { name: [40, 1], from: [10, 1, 'date'], to: [10, 0, 'date'], when: [40], note: [200] } },
   cnotes: { key: 'i_cnotes', fields: { client: [80, 1], note: [800, 1], follow: [10, 0, 'date'] } },
   journey: { key: 'i_journey', fields: { name: [80, 1], source: [40], next: [10, 0, 'date'], note: [600] } },
@@ -1555,6 +1683,7 @@ async function handleInstrContent(request, env) {
   if (body.kind === 'etask') return handleEduTasks(body, env, now, who);
   const kind = ICONTENT[body.kind];
   if (!kind) return Response.json({ error: 'Unknown section' }, { status: 400 });
+  if (body.kind === 'notices' && !ROSTER_MANAGERS.includes(who)) return Response.json({ error: 'Only Nichola, Tyson, Anna or Simone can post or take down notices. Choose your name first.' }, { status: 403 });
   let list = (await getJSON(env, kind.key)) || [];
   if (body.action === 'add') {
     const item = { id: crypto.randomUUID(), created: now, by: who };
@@ -1750,6 +1879,29 @@ async function handleRoster(body, env) {
     return Response.json(await instrData(env, false));
   };
 
+  if (act === 'crcreate') {
+    if (!mgr) return Response.json({ error: 'Only Nichola, Tyson, Anna or Simone can add classes to ClubReady' }, { status: 403 });
+    if (!row) return Response.json({ error: 'That class is no longer on the roster. Refresh the page.' }, { status: 404 });
+    if (row.date < today) return Response.json({ error: 'That class has already happened' }, { status: 400 });
+    const map = (await getJSON(env, 'icrmap')) || { types: {}, trainers: {} };
+    const typeName = String(body.type || row.style || '');
+    const classId = map.types[typeName];
+    if (!classId) return Response.json({ error: 'Choose the ClubReady class type first' }, { status: 400 });
+    const tr = row.instructor && !row.cover ? map.trainers[firstName(row.instructor)] : null;
+    if (row.instructor && !row.cover && !tr) return Response.json({ error: 'ClubReady does not know ' + row.instructor + ' as an instructor yet. Add the class in ClubReady by hand this time.' }, { status: 400 });
+    const fresh = await instrSync(env, true);
+    if (fresh.crError) return Response.json({ error: 'Could not read ClubReady just now, so nothing was added. Try again shortly.' }, { status: 503 });
+    if ((fresh.cr || []).some((c) => c.date === row.date && c.start === row.start)) return Response.json({ error: 'ClubReady already has a class at that time, so nothing was added.' }, { status: 409 });
+    try { await crCreateClass(env, row, classId, tr ? tr.id : null); }
+    catch (e) { return Response.json({ error: String(e.message || e).slice(0, 240) }, { status: 502 }); }
+    if (!row.style) row.style = typeName;
+    const todos = (await getJSON(env, 'todos')) || [];
+    const pend = todos.find((x) => !x.done && x.rosterId === row.id && x.rosterTag === 'cr');
+    if (pend) { pend.done = true; pend.doneAt = now; pend.doneBy = who; pend.notes += ' Added to ClubReady from the dashboard.'; await putJSON(env, 'todos', todos); }
+    await instrSync(env, true);
+    return done(who + ' added ' + rosterWhen(row) + ' (' + typeName + ') to ClubReady');
+  }
+
   if (act === 'add') {
     if (!mgr) return Response.json({ error: 'Only Nichola, Tyson, Anna or Simone can add classes' }, { status: 403 });
     const date = /^\d{4}-\d{2}-\d{2}$/.test(body.date || '') ? body.date : '';
@@ -1761,6 +1913,26 @@ async function handleRoster(body, env) {
     ro.rows.push(r);
     await rosterTask(env, r, 'add this class' + (r.style ? ' (' + r.style + ')' : '') + (r.instructor ? ' with ' + r.instructor : ', cover needed'), who, now);
     if (!r.instructor) await rosterTask(env, r, 'new class needs an instructor', who, now, 'Nichola');
+    if (body.toCR === true) {
+      const map = (await getJSON(env, 'icrmap')) || { types: {}, trainers: {} };
+      const classId = map.types[r.style];
+      const tr = r.instructor ? map.trainers[firstName(r.instructor)] : null;
+      let crMsg = '';
+      if (!classId) crMsg = ' Not sent to ClubReady: choose a ClubReady class type.';
+      else if (r.instructor && !tr) crMsg = ' Not sent to ClubReady: it does not know ' + r.instructor + ' yet.';
+      else {
+        const fresh = await instrSync(env, true);
+        if (fresh.crError) crMsg = ' Not sent to ClubReady: could not read it just now; Anna has the task.';
+        else if ((fresh.cr || []).some((c) => c.date === r.date && c.start === r.start)) crMsg = ' ClubReady already has a class at that time, so nothing was sent.';
+        else {
+          try { await crCreateClass(env, r, classId, tr ? tr.id : null); crMsg = ' Added to ClubReady.';
+            const todos = (await getJSON(env, 'todos')) || []; const pend = todos.find((x) => !x.done && x.rosterId === r.id && x.rosterTag === 'cr'); if (pend) { pend.done = true; pend.doneAt = now; pend.doneBy = who; pend.notes += ' Added to ClubReady from the dashboard.'; await putJSON(env, 'todos', todos); }
+            await instrSync(env, true);
+          } catch (e) { crMsg = ' ClubReady did not accept it (' + String(e.message || e).slice(0, 120) + '); Anna has the task.'; }
+        }
+      }
+      return done('Added ' + rosterWhen(r) + (r.instructor ? ' with ' + r.instructor : ' (cover needed)') + '.' + crMsg);
+    }
     return done('Added ' + rosterWhen(r) + (r.instructor ? ' with ' + r.instructor : ' (cover needed)'));
   }
 
@@ -1859,12 +2031,13 @@ a{color:var(--accent);font-weight:500}details summary{cursor:pointer;color:var(-
 .gc select{display:block;width:100%;font-size:11px;padding:1px 2px;margin-top:3px;border-radius:4px;border:1px solid rgba(0,0,0,.25);background:rgba(255,255,255,.75);color:#3b2a20;max-width:100%}.gc.pend{outline:2px dashed var(--warn);outline-offset:1px}.savebar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border:1px solid var(--warn);border-radius:10px;padding:8px 12px;margin:8px 0}.nb .item{padding:6px 0}.stagecols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.rv{border-collapse:collapse;width:100%;font-size:14px}.rv td{padding:6px 4px;border-bottom:1px solid var(--line)}.rv td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
 .lvt{border-collapse:collapse;width:100%;min-width:640px;font-size:13px}.lvt th,.lvt td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:center}.lvt th:first-child,.lvt td:first-child{text-align:left}.lvt thead th{font-size:11px;color:var(--mute);font-weight:500;text-transform:uppercase;letter-spacing:.05em}.lvt thead th b{display:block;font-size:15px;color:var(--ink);text-transform:none;letter-spacing:0}.lvt tbody tr:last-child td{border-bottom:0}.lvt .pill{min-width:74px;font-weight:500}.lvnum{font-size:22px;font-weight:600;line-height:1.1}.col.never{border-color:var(--bad)}.col.never h3{color:var(--bad)}.col ul,.col ol{margin:6px 0 0;padding-left:18px;font-size:14px;display:grid;gap:4px}.etask{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;background:var(--bg)}.etask.done{opacity:.65}.etask .hd{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:flex-start}.etask .hd h3{flex:1 1 220px;margin:0}.step{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:14px;cursor:pointer}.step input{margin-top:4px}.step.ticked span{text-decoration:line-through;color:var(--mute)}.legend{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.legend span{font-size:11px;padding:2px 8px;border-radius:99px;color:#3b2a20}.wknav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.wknav .lbl{font-weight:500;min-width:150px;text-align:center}
 </style></head><body>
+<div style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:#2B2421;padding:10px 16px;margin:0 0 12px;border-radius:12px;font:500 14px Poppins,system-ui,sans-serif"><a href="https://command-centre.nichola-b57.workers.dev/" target="_self" style="color:#fff;text-decoration:none">&#8592; Back to Command Centre</a></div>
 <header><div><h1>Club Pilates Sippy Downs: Instructors</h1><div class="sub" id="status">Loading...</div></div>
 <div class="tabs" id="tabs"></div></header>
 <main id="main"></main>
 <script>
 const $=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='class')e.className=v;else if(x.startsWith('on'))e.addEventListener(x.slice(2),v);else e.setAttribute(x,v)}for(const c of k.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e};
-const TABS=[['schedule','Schedule'],['changes','ClubReady changes'],['tasks','Tasks'],['education','Education'],['lead','Lead instructor'],['plans','Class plans'],['resources','Resources'],['avail','Availability'],['events','Events'],['clients','Client notes']];
+const TABS=[['schedule','Schedule'],['changes','ClubReady changes'],['tasks','Tasks'],['education','Education'],['lead','Lead instructor'],['plans','Class plans'],['matrix','Exercise matrix'],['resources','Resources'],['avail','Availability'],['events','Events'],['clients','Client notes']];
 const fmtT=ms=>ms?new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisbane',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(ms)):'';
 const fmtDay=d=>d?new Intl.DateTimeFormat('en-AU',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'}).format(new Date(d+'T12:00:00Z')):'';
 const fmtShort=d=>d?new Intl.DateTimeFormat('en-AU',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'}).format(new Date(d+'T12:00:00Z')):'';
@@ -1887,6 +2060,7 @@ function whoPicker(){
   s.addEventListener('change',()=>{setWho(s.value);render()});
   return $('div',{class:'who'},$('span',{},'Who is using this screen?'),s)}
 function field(ph,type,max){return $('input',{type:type||'text',placeholder:ph,maxlength:String(max||200)})}
+function typePick(cur){const t=Object.keys((D.crMap&&D.crMap.types)||{}).sort();const s=$('select',{'aria-label':'Class name'},$('option',{value:''},'Class name (choose)'),t.map(n=>$('option',{value:n},n)));if(cur&&!t.includes(cur))s.append($('option',{value:cur},cur));s.value=cur||'';return s}
 function area(ph,max){return $('textarea',{placeholder:ph,maxlength:String(max||1000)})}
 function del(kind,id){return $('button',{class:'ghost',onclick:()=>{if(confirm('Remove this?'))content({kind,action:'delete',id})}},'Remove')}
 function link(url,label){return $('a',{href:url,target:'_blank',rel:'noopener noreferrer'},label||url)}
@@ -1909,7 +2083,7 @@ const hhmm=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart
 const offeredBy=(r,me)=>!!(me&&(r.offers||[]).some(o=>o.name.toLowerCase()===me.toLowerCase()));
 function rosterCard(){
   return $('details',{class:'card wide',style:'--tc:var(--c3)'},$('summary',{},'How the roster works'),
-    $('div',{class:'pre'},'The schedule lives here now. Click any class to see it.\nInstructors: offer to take a yellow cover class, ask for cover on your own class, and add when you are away on the Availability tab.\nNichola, Tyson, Anna and Simone: use the drop-down on each class to change who teaches it, then press Save changes. Click a class for more options, or click an empty square to add one. Every change from today onwards goes to Anna as a "ClubReady:" task, so ClubReady gets updated by hand.'))}
+    $('div',{class:'pre'},'The schedule lives here now. Click any class to see it.\nInstructors: offer to take a yellow cover class, ask for cover on your own class, and add when you are away on the Availability tab.\nNichola, Tyson, Anna and Simone: use the drop-down on each class to change who teaches it, then press Save changes. Click a class for more options, or click an empty square to add one. Every change from today onwards goes to Anna as a "ClubReady:" task. New classes can go straight into ClubReady with the "Add to ClubReady" option; ClubReady does not let the dashboard cancel classes or change instructors, so those stay as tasks for Anna.'))}
 function coverCard(){
   const me=getWho(),today=todayAEST(),cov=D.rows.filter(r=>r.date>=today&&r.cover);
   const card=$('div',{class:'card wide',style:'--tc:#e6c800'},$('h2',{},'Cover needed'));
@@ -1947,10 +2121,11 @@ function panel(){
   if(addAt){
     const nm=$('select',{},$('option',{value:''},'Cover needed (no one yet)'),allNames().map(n=>$('option',{value:n},n)));
     const d=$('input',{type:'date',value:addAt.date}),s=$('input',{type:'time',value:hhmm(addAt.start)}),e=$('input',{type:'time',value:hhmm(addAt.start+60)});
-    const sty=field('Class style (optional)','text',60),nt=field('Note (optional)','text',200);
+    const sty=typePick(''),nt=field('Note (optional)','text',200),tc=$('input',{type:'checkbox',checked:''});
     return $('div',{class:'card',style:'margin-top:10px;--tc:var(--c2)'},$('h3',{},'Add a class'),$('div',{class:'form'},$('div',{class:'r'},d,s,e),$('div',{class:'r'},nm,sty),nt,
-      $('div',{class:'r'},$('button',{onclick:async()=>{if(await roster({action:'add',date:d.value,start:s.value,end:e.value,name:nm.value,style:sty.value,notes:nt.value}))addAt=null;render()}},'Add class'),$('button',{class:'ghost',onclick:()=>{addAt=null;render()}},'Cancel'))),
-      $('div',{class:'note'},'Anna gets a task to add it in ClubReady.'))}
+      $('label',{class:'mute',style:'display:flex;gap:6px;align-items:center'},tc,'Add it to ClubReady now (members can see and book it straight away)'),
+      $('div',{class:'r'},$('button',{onclick:async()=>{if(tc.checked&&!sty.value){alert('Choose the class name so ClubReady knows which class it is.');return}if(await roster({action:'add',date:d.value,start:s.value,end:e.value,name:nm.value,style:sty.value,notes:nt.value,toCR:tc.checked}))addAt=null;render()}},'Add class'),$('button',{class:'ghost',onclick:()=>{addAt=null;render()}},'Cancel'))),
+      $('div',{class:'note'},'If it does not go into ClubReady, Anna gets a task to add it by hand.'))}
   const r=D.rows.find(x=>x.id===sel);if(!r)return null;
   const past=r.date<today;
   const head=$('h3',{},fmtDay(r.date)+', '+r.label+(r.endLabel?' to '+r.endLabel:''));
@@ -1964,7 +2139,7 @@ function panel(){
   if(isMgr()){
     const nm=$('select',{},$('option',{value:''},'Cover needed (no one yet)'),allNames().map(n=>$('option',{value:n},n)));nm.value=r.instructor&&allNames().includes(r.instructor)?r.instructor:'';
     const cl=$('input',{type:'checkbox',...(r.closed?{checked:''}:{})});
-    const sty=field('Class style (optional)','text',60);sty.value=r.style||'';
+    const sty=typePick(r.style||'');
     const nt=field('Note (optional)','text',200);nt.value=r.notes||'';
     const e=$('input',{type:'time',value:hhmm(r.end!=null?r.end:r.start+60)});
     out.append($('div',{class:'form',style:'margin-top:10px'},$('div',{class:'r'},nm,sty),$('div',{class:'r'},nt,$('label',{class:'mute',style:'display:flex;gap:6px;align-items:center;flex:0'},'Ends',e)),
@@ -1973,7 +2148,8 @@ function panel(){
         r.cover&&(r.offers||[]).length?null:null,
         $('button',{class:'ghost',onclick:()=>{if(confirm('Remove this class from the roster? Anna gets a task to remove it from ClubReady.'))roster({action:'remove',id:r.id}).then(ok=>{if(ok){sel=null;render()}})}},'Remove class'),
         $('button',{class:'ghost',onclick:()=>{sel=null;render()}},'Close'))),
-      $('div',{class:'note'},'Saving a change to a class from today onwards sends Anna a ClubReady task. Choosing "Cover needed" turns it yellow and gives you a Find cover task.'));
+      r.status==='missing'&&!past?$('div',{class:'r',style:'margin-top:8px'},$('button',{onclick:()=>{const ty=sty.value||r.style;if(!ty){alert('Choose the class name first.');return}if(confirm('Add '+fmtShort(r.date)+' '+r.label+' ('+ty+(r.instructor?' with '+r.instructor:'')+') to ClubReady now? Members will be able to see and book it.'))roster({action:'crcreate',id:r.id,type:ty})}},'Add to ClubReady now')):null,
+      $('div',{class:'note'},'Saving a change to a class from today onwards sends Anna a ClubReady task. Cancelling a class or changing the instructor has to be done in ClubReady by hand: ClubReady does not allow the dashboard to do it. Choosing "Cover needed" turns it yellow and gives you a Find cover task.'));
     (r.offers||[]).forEach(o=>out.append($('button',{class:'ghost',style:'margin:6px 6px 0 0',onclick:()=>roster({action:'assign',id:r.id,name:o.name})},'Give to '+o.name)));
   } else out.append($('div',{style:'margin-top:8px'},$('button',{class:'ghost',onclick:()=>{sel=null;render()}},'Close')));
   return out}
@@ -2053,11 +2229,17 @@ function changesTab(m){
   const card=$('div',{class:'card wide',style:'--tc:var(--c2)'},$('h2',{},'Changes to make in ClubReady'),whoPicker());
   if(D.state==='nosheet')card.append($('div',{class:'mute'},'The roster is empty.'));
   else{
-    card.append($('div',{class:open.length?'warn':'ok'},open.length?open.length+' class'+(open.length===1?'':'es')+' where ClubReady does not match the roster.':'ClubReady matches the roster for the next 14 days.'));
+    card.append($('div',{class:open.length?'warn':'ok'},open.length?open.length+' class'+(open.length===1?'':'es')+' where ClubReady does not match the roster.':'ClubReady matches the roster for the next 5 weeks.'));
     card.append($('div',{style:'margin-top:10px'}),...open.map(c=>chg(c)));
     if(done.length)card.append($('details',{style:'margin-top:12px'},$('summary',{},done.length+' done'),done.map(c=>chg(c))));
-    card.append($('div',{class:'note'},'This is a safety net: the roster compared with ClubReady for today and the next 13 days. Roster changes also go to Anna as tasks on the manager dashboard. Make each change in ClubReady, then tick it. If the roster changes again after you tick it, it reopens.'))}
-  m.append(card);m.append(probeCard())}
+    card.append($('div',{class:'note'},'This is a safety net: the roster compared with ClubReady for today and the next 5 weeks, checked automatically every morning. Roster changes also go to Anna as tasks on the manager dashboard. Make each change in ClubReady, then tick it. If the roster changes again after you tick it, it reopens.'))}
+  const ex=D.crExtra||[];
+  const ec=$('div',{class:'card wide',style:'--tc:var(--c3)'},$('h2',{},'In ClubReady but not on the roster'));
+  ec.append($('div',{class:ex.length?'warn':'ok'},ex.length?ex.length+' ClubReady class'+(ex.length===1?' is':'es are')+' missing from the roster.':'Every ClubReady class in the next 5 weeks is on the roster.'));
+  ex.forEach(c=>ec.append($('div',{class:'item'},$('div',{class:'body'},$('div',{class:'t'},fmtShort(c.date)+' '+c.label+': '+c.title+(c.who?' with '+c.who:'')),$('div',{class:'meta'},$('span',{class:'pill'},'Only in ClubReady'))),
+    isMgr()?$('button',{class:'ghost',onclick:()=>roster({action:'add',date:c.date,start:hhmm(c.start),end:c.end!=null?hhmm(c.end):'',name:(allNames().find(n=>n.toLowerCase()===String(c.first||'').toLowerCase())||c.first||''),style:c.title,notes:'Copied from ClubReady'})},'Add to roster'):null)));
+  const ck=D.icheck;ec.append($('div',{class:'note'},ck?'Last automatic check: '+ck.day+(ck.crError?' (ClubReady error: '+ck.crError+')':', '+ck.open+' roster difference'+(ck.open===1?'':'s')+', '+ck.extra+' only in ClubReady')+'. Anna gets one task when anything differs.':'The automatic check runs every morning from 5am.'));
+  m.append(card);m.append(ec);m.append(probeCard())}
 function chg(c){
   const want=(c.want.style||'class')+' with '+c.want.instructor;
   const now=c.now?c.now.title+(c.now.who?' with '+c.now.who:''):'not in ClubReady';
@@ -2078,6 +2260,104 @@ function tasksTab(m){
     $('div',{class:'note'},'Only tasks that managers have shared appear here. Tick one when it is done and your name and the time are recorded.')))}
 
 /* ---------- noticeboard (top of every tab) ---------- */
+const MX={"master":{"h":["#","Classical Exercise","Level","Pre-Pilates Regression","What Carries Over","What the Regression Removes","Single-Lever Progression (Mat)","Chair Progression","Springboard Progression","Contraindications (Avoid)","Precautions (Modify)","Class Plan Block","Spinal Plane / Pattern","Primary Intent","Equivalent in Class Plan","Key Cue"],"r":[["1","The Hundred","Beginner","Chest Lift with arm pumps, feet down, knees bent","Breath pattern (5 in / 5 out), arm pump from the shoulder, upper-trunk flexion, ribs knitting","The leg lever entirely; head can rest on a towel between sets","Chest lift + one leg in tabletop (swap every 10) > both legs tabletop > legs extended high and lowered as control allows","Supine on mat, feet on pedal (light spring): hold pedal halfway while pumping. Leg press endurance under flexion","Hundred with arm springs, head towards board. Springs give feedback on arm depression; progress to legs extended","Osteoporosis / osteopenia (loaded flexion); pregnancy 2nd/3rd trimester; acute neck pain","Flexion-sensitive disc: head down. DRAM / postnatal: watch for doming. Hypertension: no breath holding","6. Endurance","Flexion (static hold)","Trunk flexor endurance, breath rhythm, circulation","Abs Supine","Pump from the shoulders, not the wrists. Eyes to thighs, ribs heavy."],["2","Roll Up","Beginner","Supported Roll Back (seated, knees bent, hands behind thighs)","Segmental flexion, posterior pelvic tilt initiation, abdominal eccentric control","Long legs, arms overhead, and the hardest mid-range of a full roll from flat","Arms forward roll-down (short lever) > one leg bent, one long > arms overhead with both legs long","Spine Stretch on chair (seated on floor facing chair, hands on pedal). Spring assists the flexion","Roll Down with roll-down bar (assisted) > Roll Up with push-through bar from the top","Osteoporosis / osteopenia; acute disc pathology (flexion-sensitive); recent abdominal surgery; pregnancy 2nd/3rd trimester","Tight hamstrings: bend knees or sit on a wedge. Neck pain: hands behind head. DRAM: limit range","3. Spinal Articulation","Flexion (articulated)","Sequential spinal flexion, eccentric abdominal control","Roll Ups; Standing Roll Downs","Peel one vertebra at a time. Reach long through the heels."],["3","Roll Over","Intermediate","Reverse Curl (tabletop, roll pelvis off mat)","Posterior pelvic tilt initiation, lower abdominal lift, segmental lift from the tail","Inversion, load through the upper thoracic and cervical spine, long-lever legs","Reverse curl knees bent > legs straight to vertical, lift tail only > partial roll over to shoulder-blade tips","No classical chair roll over. Use Pike (standing behind chair, hands on pedal) for the same hip flexion with no spinal load","Tower (head away, feet on push-through bar). Bar supports the legs through the inversion","Osteoporosis / osteopenia; cervical pathology; glaucoma or uncontrolled hypertension (inversion); pregnancy; acute disc","Tight hamstrings: bend knees overhead. Larger bodies: keep range small to protect the neck. Hip replacement: watch flexion past 90","3. Spinal Articulation","Flexion + inversion","Lower abdominal control, articulation from the tail upward","Roll Ups (reverse direction); Bridging - Articulated","Lift from the abdominals, not momentum. Weight on the shoulder blades, never the neck."],["4","One Leg Circle","Beginner","Femur Arcs > Bent-Knee Circles (pelvis neutral)","Hip moving while the pelvis stays quiet; multi-planar hip control","Long-lever leg weight and range; the bent knee shortens the lever","Bent-knee circles > straight leg small circles, other knee bent > classical with other leg long on the mat","Pumping, one leg (standing). Hip dissociation upright against a spring","Single Leg Circles with leg spring, head towards board. Spring takes leg weight so the pelvis can be challenged","Recent hip replacement (no adduction past midline / internal rotation; flexion limits per surgeon)","SIJ dysfunction: keep circles small. Snapping hip: reduce range across the body. Pregnancy: limit supine time","2. Stabilisation (shoulder girdle & pelvis)","Neutral spine; hip circumduction","Femur dissociation from a stable pelvis","Legs in Straps - Single","Circle the leg, still the pelvis. Smaller than you think."],["5","Rolling Like a Ball","Beginner","Seated Balance (C-curve hold, hands behind thighs)","The C-curve shape, finding the balance point behind the sit bones","Rolling contact and momentum through the spine","Balance hold > one foot lifted > both feet lifted > small rock to shoulder-blade tips > full roll","No direct equivalent. Pike on chair trains the same deep flexion and control without rolling","Seated Roll Back with roll-down bar in a C-curve. Bar assists the return","Osteoporosis / osteopenia; spinal fusion or recent spinal surgery; acute disc; pregnancy","Prominent spinous processes: double-pad the mat. Neck issues: keep chin off chest. Hip replacement: avoid deep hug","3. Spinal Articulation","Flexion (dynamic)","Holding a C-curve under momentum, balance, spinal massage","Roll Ups","Keep the ball the same shape on the way back up."],["6","Single Leg Stretch","Beginner","Dead Bug / Alternating Toe Taps (head down)","Reciprocal leg movement against a still pelvis","Sustained head lift, long-lever leg extension","Head down, one leg extends while the other holds tabletop > lower the extended leg > add chest lift","Supine, one foot on pedal: single-leg press while the other holds tabletop (contemporary)","Leg springs: Walking or Bicycle (supine). Spring resists extension and assists the return","Osteoporosis / osteopenia (flexion); pregnancy 2nd/3rd trimester; acute neck","DRAM: monitor midline. Low back pain: legs higher. Knee pathology: hold the thigh, not the shin","6. Endurance","Flexion (static) + reciprocal hips","Reciprocal leg action with a stable trunk","Abs Supine; Footwork - Single","Outside hand to ankle, inside hand to knee. The pelvis doesn't rock."],["7","Double Leg Stretch","Beginner","Chest Lift with Arm Arcs (legs in tabletop or feet down)","Ribs staying down as arms travel overhead; flexion hold","Simultaneous long arm and leg levers","Arms only (legs tabletop) > legs only (arms by sides) > both together > lower the legs","Teaser prep on chair: sit on seat, feet on pedal, roll back to a C-curve while pressing (contemporary)","Arm springs supine: double leg stretch with springs (contemporary). Springs reward a controlled arm path","Osteoporosis / osteopenia; pregnancy 2nd/3rd trimester; acute neck","Shoulder impingement: limit overhead range. DRAM: keep legs high","6. Endurance","Flexion (static) + long levers","Rib and pelvic control as arms and legs reach away","Abs Supine; Hands in Straps - Double","Reach long away, circle home without the ribs popping."],["8","Spine Stretch Forward","Beginner","Seated Roll Down against a wall (knees bent) / Cat-Cow","Sequential flexion, lift through the crown before flexing","Hamstring length demand and the need to sit upright on the floor","Sit on a block, knees bent > one leg extended > both legs straight, hip-width","Spine Stretch on chair (classical): seated facing away, hands on pedal","Push Through sitting (facing board, press bar forwards and down)","Osteoporosis / osteopenia (forward flexion); acute disc","Tight hamstrings: elevate seat. Sciatica: reduce range (neural tension). Pregnancy: wide legs, small range","3. Spinal Articulation","Flexion (seated)","Sequential flexion with axial length","Standing Roll Downs; Short Box Series (round back)","Lift up before you go over."],["9","Open Leg Rocker","Intermediate","Seated Balance holding behind the knees","Balancing on the sacrum, scapular stability while holding the legs","Rolling, straight-leg hamstring demand","Balance with one leg extended > both legs > small rock > full rock","Teaser on chair","Teaser with push-through bar","Osteoporosis / osteopenia; spinal fusion; acute disc; pregnancy","Tight hamstrings: hold the calves. Coccyx pain: pad well. Shoulder: hold closer","3. Spinal Articulation","Flexion (dynamic) + balance","Balance, scapular stability, controlled rolling","Roll Ups","Rock from the abdominals, not by throwing the head."],["10","Corkscrew","Intermediate","Supine Knee Sways (knees bent, feet down > tabletop)","Rotational control between ribs and pelvis; oblique work","Long legs, the lift of the pelvis (advanced version)","Knee sways tabletop > legs straight, small circles with pelvis anchored > classical","Mermaid on chair with rotation (side sitting, hand on pedal)","Leg springs: Double-leg Circles (supine). Springs carry the legs while the pelvis stays heavy","Osteoporosis (rolled-over version); acute disc; pregnancy","SIJ or low back pain: smaller circles, keep pelvis down. Hip replacement: watch adduction","4. Planes of movement","Rotation + flexion","Oblique control, pelvis-rib dissociation","Legs in Straps - Double (circles)","Draw the circle with the pelvis still grounded on the way down."],["11","Saw","Beginner","Seated Rotation on a box (knees bent, arms in T)","Rotation around a long spine with the pelvis square","Flexion over the rotation; hamstring demand","Twist only > twist with knees bent and small saw > classical with legs straight","Seated spine twist on chair (contemporary) / Mermaid on chair","Push Through sitting with rotation","Osteoporosis / osteopenia (flexion + rotation together is the highest-risk combination); acute disc","SIJ: keep sit bones heavy. Sciatica: limit the forward saw","4. Planes of movement","Rotation + flexion (seated)","Axial rotation, then flexion over rotation","Short Box Series (twist)","Twist first, then saw off the little toe."],["12","Swan Dive","Advanced","Prone Press-Up (Cobra prep) / Dart","Thoracic extension, scapular depression, glute and hamstring engagement","Rocking momentum, lumbar end-range, the unsupported arm position","Swan prep (hands support) > Dart with one arm reaching > hands release briefly > rocking","Swan Front on chair (classical)","Swan with push-through bar (prone, facing board). Bar assists the extension","Spondylolisthesis / pars defect; facet irritation; spinal stenosis; pregnancy (prone)","Extension-intolerant LBP: thoracic only. Shoulder impingement: hands wider. Osteoporosis: extension is good but drop the rocking","5. Strength","Extension","Thoracic extension, posterior chain, controlled rocking","Long Stretch Series (Down Stretch)","Lengthen before you lift. Chest forward, not a lumbar crunch."],["13","Single Leg Kick","Beginner","Prone Hamstring Curls (forehead on hands)","Hamstrings working with the pelvis heavy and abs lifted","The sphinx position (lumbar extension) and forearm load","Forehead-on-hands kicks > one forearm down > full sphinx","Hamstring series on chair (standing, pressing pedal)","Prone leg springs: hamstring curls (contemporary)","Pregnancy (prone); acute spondylolisthesis in sphinx","Knee pathology: reduce kick range. Hamstring cramp: flex the foot. Shoulder: elbows under shoulders","5. Strength","Extension (sphinx) + knee flexion","Hamstring work with a lifted, stable trunk","4 Point Single Legs","Pubic bone heavy, abs lifted off the mat."],["14","Double Leg Kick","Intermediate","Dart with hands clasped behind the back + Prone Heel Squeezes","Back extensors with scapular retraction; glute and hamstring link","Dynamic kicking and the full extension at the end","Dart > arms lift only > legs only > combined","Swan on the Floor (prone, hands on pedal)","Prone arm springs: pull back (prone, facing board)","Spondylolisthesis; facet irritation; pregnancy (prone)","Anterior shoulder instability: hands on lower back, not clasped. Neck: keep gaze down. Knee: smaller kick","5. Strength","Extension","Posterior chain integration, chest opening","Hands in Straps - Double","Kick, kick, kick, then lengthen the whole front body."],["15","Neck Pull","Intermediate","Chest Lift with hands behind head + Supported Roll Back","Sequential articulation, abdominal eccentric control","Hands-behind-head lever and the full sit-up from flat","Arms forward roll-up > hands crossed on chest > hands behind head","Spine Stretch on chair with hands behind head (contemporary)","Roll Up with push-through bar > Roll Down bar with hands behind head","Osteoporosis / osteopenia; acute neck; acute disc; pregnancy 2nd/3rd trimester","Hands are a pillow, not a lever. DRAM: limit range. Tight hamstrings: bend knees","3. Spinal Articulation","Flexion (articulated)","Articulation with a longer lever and no arm help","Roll Ups","Elbows wide, lead with the chest."],["16","Scissors","Advanced","Bridge + Supine Toe Taps","Reciprocal hip flexion / extension against a stable pelvis","The shoulder stand and the weight through neck and wrists","Single Straight Leg Stretch (head up, not inverted) > Shoulder Bridge with leg lift > classical","Going Up Front (reciprocal hip extension upright)","Leg springs: Scissors (supine)","Osteoporosis / osteopenia; cervical pathology; glaucoma / hypertension; pregnancy","Wrist: use forearms or a box under the pelvis. Shoulder: elbows close","5. Strength","Flexion + inversion; reciprocal hips","Hip dissociation in an inverted position","Legs in Straps - Single","Hips lifted on the hands, legs split from the hip socket."],["17","Bicycle","Advanced","Bridge with Marching / Tabletop Bicycling (feet low)","Reciprocal leg pattern with stable trunk","Inversion and wrist load","Tabletop bicycle > bridge marching > bridge pedalling > classical","Mountain Climb","Leg springs: Bicycle forward and reverse (supine)","Osteoporosis / osteopenia; cervical pathology; glaucoma / hypertension; pregnancy","Wrist: forearms or box. Knee: smaller bend","5. Strength","Flexion + inversion; reciprocal hips","Coordinated hip flexion / extension with knee bend","Legs in Straps - Single","Pedal from the hip, keep the pelvis lifted and level."],["18","Shoulder Bridge","Intermediate","Pelvic Curl (articulated bridge) / Hinge Bridge","Hip extension, hamstrings and glutes, pelvic level","Single-leg load, the kicking leg and the hand support under the pelvis","Bridge > bridge marching > single leg bridge (leg straight) > kicks","Pelvic lift with feet on pedal (supine)","Bridging with feet on push-through bar (Parakeet prep) / leg springs","Acute hamstring tear; wrist / elbow injury (classical hand-support version)","Pregnancy: limit supine time. Lumbar hyperextension: ribs down. Hamstring cramp: feet closer","5. Strength","Hip extension; neutral spine","Glute / hamstring strength with pelvic stability on one leg","Bridging - Hinge; Bridging - Articulated","Hips stay level when the leg kicks."],["19","Spine Twist","Beginner","Seated Rotation on a box or chair (knees bent, arms crossed)","Rotation with the pelvis square; height through the crown","Hamstring and hip flexor demand of sitting with straight legs; long arms","Arms crossed > arms in T > classical legs straight with pulses","Seated twist on chair seat, hand on pedal (contemporary)","Standing rotation with arm springs (chop / spine twist standing)","Acute disc; recent spinal surgery","Osteoporosis: upright only, limit range, no pulsing. SIJ: sit on a block","4. Planes of movement","Rotation (upright)","Axial rotation around a long spine","Short Box Series (twist)","Grow taller as you turn."],["20","Jack Knife","Advanced","Reverse Curl + Pelvic Curl","Lower abdominal initiation and segmental control","Inversion and the vertical lift","Reverse curl > roll over > jack knife with knees soft > classical","Pike on chair","Tower (feet on push-through bar)","Osteoporosis / osteopenia; cervical pathology; glaucoma / hypertension; pregnancy; acute disc","Shoulder: arms press, not grip. Hip replacement: watch flexion. DRAM: limit range","3. Spinal Articulation","Flexion + inversion","Articulation and lift to vertical, eccentric control down","Roll Ups (reverse direction)","Up through the feet, down one vertebra at a time."],["21","Side Kick Series","Beginner","Side-lying Clam > Side-lying Leg Lifts (knees bent)","Lateral trunk stability and hip abductor work","Long-lever kicks; head can rest on the arm","Bent-knee kicks > straight leg front/back > full series with head lifted","Side Leg Press (standing side-on to chair)","Side-lying leg springs: abduction, front/back, circles","Recent hip replacement (adduction past midline / internal rotation); acute trochanteric bursitis (lying on that side)","Shoulder pain: head on arm. Neck: pillow. Great pregnancy option","4. Planes of movement","Neutral (side-lying); hip in sagittal/frontal","Lateral pelvic stability, hip dissociation","Side Split Series; Legs in Straps - Single","Kick from a still waist."],["22","Teaser","Intermediate","Teaser Prep (one foot down, one leg extended)","V-sit balance and trunk flexion control","Two long legs held against gravity","Single leg teaser > both legs, arms forward > arms overhead > Teaser 2 and 3","Teaser on chair","Teaser with push-through bar","Osteoporosis / osteopenia; acute disc; pregnancy; hip flexor strain; DRAM","Low back pain: keep knees bent. Tight hamstrings: lower legs","7. Full Body Integration","Flexion + balance","V-balance, trunk flexion strength, full-body control","Roll Ups; Short Box Series","Lift the chest to the legs, not the legs to the chest."],["23","Hip Twist","Advanced","Seated Knee Sways (hands behind, knees bent)","Pelvic rotation with a stable upper body","Leg lever and full range","Knees bent sways > one leg straight > both legs straight circles","Teaser twist on chair","Leg springs: Double-leg Circles","Osteoporosis / osteopenia; acute disc; pregnancy; DRAM","Wrist / shoulder: forearms down. Hip replacement: limit adduction","4. Planes of movement","Rotation + flexion (lean-back)","Oblique strength with a long lever and shoulder support","Legs in Straps - Double","The legs draw the circle, the chest stays lifted."],["24","Swimming","Intermediate","Prone Opposition (single arm/leg lifts) / 4-Point Bird Dog","Contralateral patterning, extensor work, pelvic stability","The unsupported prone hold and the speed","Arms only > legs only > opposite arm and leg > fast swimming","4-point opposition with hands on pedal (contemporary)","Prone swimming with arm springs (prone, facing board)","Pregnancy (prone; use 4-point instead); acute extension-intolerant LBP","Neck: gaze down. Shoulder: lower the arms. Spondylolisthesis: lower height","6. Endurance","Extension + contralateral","Extension endurance, contralateral patterning","4 Point Single Arms; 4 Point Single Legs","Length first, then height."],["25","Leg Pull Front","Intermediate","4-Point Kneeling with leg slide / Knee Plank","Plank alignment, scapular stability, neutral spine","Full plank load and the leg lift","Knee plank > full plank > plank with leg lift > classical leg pull","Push Down (front) on chair / Pike","Standing plank on push-through bar (hands on bar, lean in)","Acute wrist injury; acute shoulder instability","Pregnancy (later) / DRAM: knee plank or wall. Hypertension: short holds. Wrist: fists or forearms","5. Strength","Neutral (plank) + hip extension","Scapular and trunk stability under leg movement","Planks; Long Stretch Series","Long like a plank, the leg moves without the hips."],["26","Leg Pull (Back)","Advanced","Reverse Tabletop hold (knees bent) / Bridge","Hip extension and posterior shoulder engagement","Long-lever reverse plank and the kick","Reverse tabletop > straight legs hold > leg kick","Tricep Dips off chair seat","Bridge with feet on push-through bar (Parakeet)","Anterior shoulder instability; acute wrist injury","Elbow hyperextension: soften. Pregnancy / DRAM: bridge instead. Knee hyperextension: micro-bend","5. Strength","Hip extension (reverse plank)","Posterior chain and shoulder extension strength","Long Stretch Series (Long Back Stretch)","Hips high, chest open, kick without sinking."],["27","Side Kick Kneeling","Advanced","Side Kneeling Hold (hand down) / Side-lying Leg Lifts","Lateral trunk support and hip abductor work","Kneeling balance and the full weight on one arm","Side kneeling hold > bent-knee leg lift > straight leg circles and kicks","Side Leg Press","Kneeling side arm springs / side-lying leg springs","Recent hip replacement; acute knee pathology (kneeling)","Wrist / shoulder: forearm down. Pregnancy: lower range","4. Planes of movement","Lateral flexion + hip abduction","Lateral chain, shoulder stability, balance","Side Over; Side Split Series","Lift the waist away from the mat."],["28","Side Bend","Intermediate","Seated Mermaid / Side-lying Lateral Lift","Lateral flexion and QL / oblique control","Full body weight on one arm","Forearm side plank knees bent > hand side plank knees bent > full side bend","Mermaid / Side Stretch on chair (side sitting, hand on pedal)","Mermaid with push-through bar","Rotator cuff tear or acute shoulder instability; acute wrist injury","Osteoporosis: limit loaded lateral flexion. Pregnancy: seated mermaid. Hip replacement: knees bent","4. Planes of movement","Lateral flexion","Lateral flexion strength, shoulder stability","Side Over; Mermaid","Arc up and over, not just up."],["29","Boomerang","Advanced","Supported Roll Back + Teaser Prep","Articulation and V-balance control","Inversion, transitions and speed","Roll over and teaser taught separately > combined slowly > classical tempo","Teaser on chair","Teaser with push-through bar / Tower","Osteoporosis / osteopenia; cervical pathology; acute disc; pregnancy; glaucoma / hypertension; DRAM","Shoulder: arms behind, not clasped. Hip replacement: watch flexion","7. Full Body Integration","Flexion + inversion + balance","Integrating roll over, teaser and balance in one flow","Roll Ups","One continuous shape, no throwing."],["30","Seal","Intermediate","Seated Balance with hands under ankles / Butterfly","C-curve, balance, hip external rotation","Rolling and the clap rhythm","Balance > rock without clap > clap at the top and bottom","Frog on chair (supine, feet on pedal)","Leg springs: Frog","Osteoporosis / osteopenia; acute disc; pregnancy; recent hip replacement","Knee pathology in deep flexion: hold thighs. Neck: don't roll onto head","8. Cool down & stretch","Flexion (dynamic)","Playful control of the C-curve, hip opening","Roll Ups","Clap with the feet, not momentum."],["31","Crab","Advanced","Seated Balance cross-legged / Rolling Like a Ball","C-curve and rolling control","Forward roll onto the head and the cross-legged lever","Rolling cross-legged > crab without head contact","Pike on chair","Roll back with roll-down bar, cross-legged","Any cervical pathology (head contact); osteoporosis / osteopenia; acute disc; pregnancy; glaucoma / hypertension; hip replacement","Knee: open the cross. Keep it rare in group classes","7. Full Body Integration","Flexion (dynamic) + head contact","Advanced rolling control","Roll Ups","Rock with control, the head only kisses the mat."],["32","Rocking","Advanced","Prone Quad Stretch (single leg) / Prone Press-Up","Anterior chain lengthening with back extension","Holding both ankles and the rocking load","Single leg quad stretch > both legs hold > small rock","Swan Front on chair","Thigh stretch kneeling with push-through bar / prone swan with bar","Spondylolisthesis; facet irritation; stenosis; pregnancy; knee pathology (deep flexion)","Anterior shoulder: use a strap. Osteoporosis: hold only, no rock","5. Strength","Extension (full)","Full-body extension, quad and hip flexor length","Long Stretch Series; Knee Stretch Series","Lift the legs up and back, the chest follows."],["33","Control Balance","Advanced","Reverse Curl + Bridge with leg lift","Abdominal control with hip extension of one leg","Inversion and the single-leg balance","Roll over hold > one bent leg lifts > straight leg","Pike / Push Down on chair","Tower","Osteoporosis / osteopenia; cervical pathology; glaucoma / hypertension; pregnancy; acute disc; DRAM","Shoulder: arms long on mat. Hip replacement: limit flexion","7. Full Body Integration","Flexion + inversion","Single-leg balance in inversion","Roll Ups (reverse direction)","Reach the lifting leg long to the ceiling."],["34","Push Up","Intermediate","Standing Roll Down + Wall Push-Up / Kneeling Push-Up","Articulation and pressing with scapular control","Full plank load and the walk-out","Wall > kneeling > full push-up > single-leg push-up","Push Up on chair (hands on pedal)","Standing arm springs: chest press","Acute wrist injury; acute shoulder instability","Osteoporosis: hip hinge, not roll down. Hypertension / glaucoma: head not below heart. Pregnancy: wall","7. Full Body Integration","Flexion > neutral plank","Articulation into an upper-body press","Standing Roll Downs; Planks","Walk out long, lower as one piece."]]},"pre":{"h":["Pre-Pilates Exercise","Position","Set-Up","What It Teaches","Key Cue","Common Fault","Feeds Into (Classical)"],"r":[["Lateral Breathing","Supine","Knees bent, hands on lower ribs","Rib expansion, breath pattern for every exercise","Breathe into the sides and back of the ribs","Shoulders lift on the inhale","All; especially Hundred"],["Imprint & Release","Supine","Knees bent, feet hip-width","Pelvic tilt awareness, neutral vs imprint","Sink the low back, then return to neutral","Gripping the glutes","Hundred, Roll Up, Single/Double Leg Stretch"],["Scapular Isolations","Supine","Arms to ceiling","Elevation/depression, protraction/retraction","Slide the shoulder blades, keep the neck soft","Moving from the elbows","Swan, Push Up, Leg Pull, Side Bend"],["Chest Lift","Supine","Knees bent, hands behind head","Upper-trunk flexion with ribs knitted","Nod first, then curl","Chin poking, ribs flaring","Hundred, Single/Double Leg Stretch, Neck Pull"],["Chest Lift with Arm Arcs","Supine","Chest lift, arms reaching overhead","Rib control with moving arms","Arms move, ribs don't","Back arching as arms go overhead","Double Leg Stretch"],["Supported Roll Back","Seated","Knees bent, hands behind thighs","Sequential flexion, eccentric abdominals","Roll back to the sacrum and return","Collapsing the chest","Roll Up, Neck Pull, Boomerang"],["Reverse Curl","Supine","Tabletop legs","Lower abdominal lift, posterior tilt","Curl the tail off the mat, don't swing","Using leg momentum","Roll Over, Jack Knife, Control Balance"],["Knee Folds / Toe Taps","Supine","Neutral pelvis, knees bent","Hip flexion without pelvic shift","Float the knee, keep the pelvis still","Pelvis tipping","Single Leg Stretch, Scissors"],["Dead Bug","Supine","Arms to ceiling, tabletop legs","Contralateral control","Opposite arm and leg reach away","Low back lifting","Single Leg Stretch, Swimming"],["Femur Arcs / Bent-Knee Circles","Supine","Tabletop or feet down","Hip dissociation","Draw small circles, pelvis quiet","Pelvis rolling","One Leg Circle, Corkscrew"],["Seated Balance (C-curve)","Seated","Hands behind thighs, feet lifted","Balance point and C-curve shape","Find your balance just behind the sit bones","Falling back, chin on chest","Rolling Like a Ball, Open Leg Rocker, Seal, Crab"],["Seated Roll Down against a Wall","Seated","Back to wall, knees bent","Sequential flexion with height","Peel off the wall, rebuild up it","Hinging from the hips","Spine Stretch Forward"],["Cat-Cow","4-point","Hands under shoulders, knees under hips","Flexion and extension mobility","Move one segment at a time","Moving only the low back","Spine Stretch, Swan, Push Up"],["Supine Knee Sways","Supine","Knees bent, feet together","Rotation between ribs and pelvis","Ribs heavy as the knees travel","Opposite shoulder lifting","Corkscrew, Hip Twist"],["Seated Rotation","Seated (box or chair)","Knees bent, arms crossed or in T","Axial rotation with a square pelvis","Grow taller as you turn","Leaning back","Saw, Spine Twist"],["Seated Knee Sways","Seated, hands behind","Knees bent, lean back","Pelvic rotation with upper-body support","Chest stays open","Sinking into the shoulders","Hip Twist"],["Prone Press-Up (Cobra prep)","Prone","Hands by shoulders","Thoracic extension, scapular depression","Lengthen, then lift","Lumbar crunching","Swan Dive, Rocking"],["Dart","Prone","Arms by sides, forehead down","Back extensors with scapular retraction","Shoulder blades slide down to the hips","Neck cranking","Swan Dive, Double Leg Kick"],["Prone Hamstring Curls","Prone","Forehead on hands","Hamstrings with a heavy pelvis","Pubic bone heavy, abs lifted","Hips lifting","Single Leg Kick"],["Prone Opposition","Prone","Arms overhead, forehead down","Contralateral patterning","Reach long before lifting","Rolling the pelvis","Swimming"],["4-Point Bird Dog","4-point","Hands under shoulders, knees under hips","Contralateral stability","Keep a cup of tea on your back","Hip hiking","Swimming, Leg Pull Front"],["Knee Plank","Plank on knees","Hands under shoulders","Plank alignment","Long from crown to knees","Sagging or piking","Leg Pull Front, Push Up"],["Reverse Tabletop","Seated, hands behind","Knees bent, lift hips","Hip and shoulder extension","Hips high, chest open","Sinking into the shoulders","Leg Pull (Back)"],["Pelvic Curl","Supine","Knees bent, feet hip-width","Articulation and hip extension","Peel up, string of pearls down","Lumbar arching at the top","Shoulder Bridge, Scissors, Bicycle"],["Hinge Bridge","Supine","Knees bent","Hip extension with neutral spine","Hips lift as one piece","Ribs flaring","Shoulder Bridge"],["Side-lying Clam","Side-lying","Knees bent, hips stacked","Hip external rotation and abduction","Knee opens, pelvis doesn't roll","Rolling back","Side Kick Series"],["Side-lying Leg Lifts","Side-lying","Bottom knee bent","Lateral pelvic stability","Lift from a still waist","Hip hitching","Side Kick Series, Side Kick Kneeling"],["Side Kneeling Hold","Side kneeling","Hand under shoulder, top leg long","Lateral support and shoulder stability","Lift the waist away from the mat","Sinking into the shoulder","Side Kick Kneeling"],["Seated Mermaid","Seated (Z-sit)","One arm reaching overhead","Lateral flexion","Arc up and over","Collapsing the bottom side","Side Bend"],["Forearm Side Plank (knees bent)","Side-lying","Elbow under shoulder","Lateral chain strength","Long line, hips forward","Hips dropping back","Side Bend"],["Teaser Prep","Supine to seated","One foot down, one leg long","V-balance with half the lever","Chest lifts to the leg","Throwing the arms","Teaser, Boomerang"],["Prone Quad Stretch","Prone","Hold one ankle","Anterior chain length","Knee presses into the mat","Arching the low back","Rocking"],["Wall Push-Up","Standing","Hands on wall at shoulder height","Press with scapular control","Body moves as one piece","Head poking forward","Push Up"]]},"contra":{"h":["#","Classical Exercise","Osteoporosis / Osteopenia","Disc (flexion-sensitive)","Extension-sensitive (spondylolisthesis / stenosis / facet)","Pregnancy (2nd/3rd trimester)","Neck","Shoulder","Wrist","Hip Replacement","Knee","Inversion (glaucoma / hypertension)","DRAM / Postnatal"],"r":[["1","The Hundred","Avoid","Modify","OK","Avoid","Modify","OK","OK","OK","OK","OK","Modify"],["2","Roll Up","Avoid","Avoid","OK","Avoid","Modify","OK","OK","OK","OK","OK","Modify"],["3","Roll Over","Avoid","Avoid","OK","Avoid","Avoid","OK","OK","Modify","OK","Avoid","Modify"],["4","One Leg Circle","OK","OK","OK","Modify","OK","OK","OK","Avoid","OK","OK","OK"],["5","Rolling Like a Ball","Avoid","Avoid","OK","Avoid","Modify","OK","OK","Modify","OK","OK","Modify"],["6","Single Leg Stretch","Avoid","Modify","OK","Avoid","Modify","OK","OK","Modify","Modify","OK","Modify"],["7","Double Leg Stretch","Avoid","Modify","OK","Avoid","Modify","Modify","OK","OK","OK","OK","Modify"],["8","Spine Stretch Forward","Avoid","Modify","OK","Modify","OK","OK","OK","Modify","OK","OK","OK"],["9","Open Leg Rocker","Avoid","Avoid","OK","Avoid","Modify","Modify","OK","Modify","OK","OK","Modify"],["10","Corkscrew","Avoid","Avoid","OK","Avoid","Modify","OK","OK","Modify","OK","Modify","Modify"],["11","Saw","Avoid","Avoid","OK","Modify","OK","OK","OK","Modify","OK","OK","OK"],["12","Swan Dive","Modify","OK","Avoid","Avoid","Modify","Modify","Modify","OK","OK","OK","OK"],["13","Single Leg Kick","OK","OK","Modify","Avoid","Modify","Modify","OK","OK","Modify","OK","OK"],["14","Double Leg Kick","OK","OK","Modify","Avoid","Modify","Modify","OK","OK","Modify","OK","OK"],["15","Neck Pull","Avoid","Avoid","OK","Avoid","Avoid","OK","OK","OK","OK","OK","Modify"],["16","Scissors","Avoid","Avoid","OK","Avoid","Avoid","Modify","Modify","Modify","OK","Avoid","Modify"],["17","Bicycle","Avoid","Avoid","OK","Avoid","Avoid","Modify","Modify","Modify","OK","Avoid","Modify"],["18","Shoulder Bridge","OK","OK","Modify","Modify","OK","OK","Modify","Modify","OK","OK","OK"],["19","Spine Twist","Modify","Modify","OK","OK","OK","OK","OK","OK","OK","OK","OK"],["20","Jack Knife","Avoid","Avoid","OK","Avoid","Avoid","Modify","OK","Modify","OK","Avoid","Modify"],["21","Side Kick Series","OK","OK","OK","OK","Modify","Modify","OK","Avoid","OK","OK","OK"],["22","Teaser","Avoid","Avoid","OK","Avoid","Modify","OK","OK","Modify","OK","OK","Avoid"],["23","Hip Twist","Avoid","Avoid","OK","Avoid","OK","Modify","Modify","Modify","OK","OK","Avoid"],["24","Swimming","OK","OK","Modify","Avoid","Modify","Modify","OK","OK","OK","OK","OK"],["25","Leg Pull Front","OK","OK","Modify","Modify","OK","Modify","Modify","OK","OK","Modify","Modify"],["26","Leg Pull (Back)","OK","OK","Modify","Modify","OK","Avoid","Modify","OK","Modify","OK","Modify"],["27","Side Kick Kneeling","OK","OK","OK","Modify","OK","Modify","Modify","Avoid","Modify","OK","OK"],["28","Side Bend","Modify","OK","OK","Modify","OK","Modify","Modify","Modify","OK","OK","OK"],["29","Boomerang","Avoid","Avoid","OK","Avoid","Avoid","Modify","Modify","Modify","OK","Avoid","Avoid"],["30","Seal","Avoid","Avoid","OK","Avoid","Modify","OK","OK","Avoid","Modify","OK","Modify"],["31","Crab","Avoid","Avoid","OK","Avoid","Avoid","OK","OK","Avoid","Modify","Avoid","Modify"],["32","Rocking","Modify","OK","Avoid","Avoid","Modify","Modify","OK","OK","Avoid","OK","Modify"],["33","Control Balance","Avoid","Avoid","OK","Avoid","Avoid","Modify","OK","Modify","OK","Avoid","Avoid"],["34","Push Up","Modify","Modify","OK","Modify","OK","Modify","Modify","OK","OK","Modify","Modify"]]}};
+function matrixTab(m){
+  const views=[['master','Classical to pre-Pilates'],['pre','Pre-Pilates library'],['contra','Contraindications']];
+  let v=window.__mxv||'master';
+  const lc=x=>String(x||'').toLowerCase();
+  const head=$('div',{class:'card wide',style:'--tc:var(--c2)'},$('h2',{},'Exercise matrix'),
+    $('div',{class:'note'},'The classical mat repertoire with its pre-Pilates regression, progressions on mat, chair and springboard, contraindications and cues. A guide for screening only: medical clearance and your own clinical reasoning always come first.'));
+  const btns=$('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin:10px 0'});
+  const q=$('input',{type:'search',placeholder:'Search an exercise, condition or cue',style:'width:100%;max-width:420px'});q.value=window.__mxq||'';
+  const list=$('div',{style:'grid-column:1/-1;display:grid;gap:10px;min-width:0'});
+  head.append(btns,q);m.append(head,list);
+  const pill=(t)=>{const c=t==='Avoid'?'#F6C9C4;color:#8A1C0E':t==='Modify'?'#FBE3A6;color:#6B4A00':t==='OK'?'#CDEBD3;color:#1F5A2C':t==='Beginner'?'#CDEBD3;color:#1F5A2C':t==='Intermediate'?'#FBE3A6;color:#6B4A00':t==='Advanced'?'#F6C9C4;color:#8A1C0E':'';return c?$('span',{style:'display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:'+c},t):t};
+  const match=r=>{const s=lc(window.__mxq);return !s||r.some(x=>lc(x).includes(s))};
+  const draw=()=>{
+    btns.replaceChildren(...views.map(([k,l])=>$('button',{class:k===v?'':'ghost',onclick:()=>{v=k;window.__mxv=k;draw()}},l)));
+    list.replaceChildren();
+    if(v==='master'){
+      const H=MX.master.h,rows=MX.master.r.filter(match);
+      if(!rows.length)list.append($('div',{class:'card wide note'},'Nothing matches that search.'));
+      rows.forEach(r=>{
+        const d=$('details',{class:'card wide',style:'padding:10px 14px'});
+        d.append($('summary',{style:'cursor:pointer;display:flex;flex-wrap:wrap;gap:8px;align-items:center'},$('b',{style:'font-size:16px'},r[0]+'. '+r[1]),pill(r[2]),$('span',{class:'note'},'Regression: '+r[3])));
+        const g=$('div',{style:'display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:6px 14px;margin-top:10px;font-size:14px'});
+        for(let i=3;i<H.length;i++){if(!r[i])continue;const avoid=i===9;g.append($('div',{style:'font-weight:600;color:var(--mute,#666)'},H[i]),$('div',{style:avoid?'color:#8A1C0E;font-weight:600':''},r[i]))}
+        d.append(g);list.append(d)});
+    } else if(v==='pre'){
+      const H=MX.pre.h,rows=MX.pre.r.filter(match);
+      const t=$('table',{class:'rv',style:'min-width:900px'},$('tr',{},H.map(h=>$('th',{style:'text-align:left;padding:6px 4px;border-bottom:2px solid var(--line)'},h))),rows.map(r=>$('tr',{},r.map((x,i)=>$('td',{style:'vertical-align:top'+(i===0?';font-weight:600':'')},x)))));
+      list.append($('div',{class:'card wide'},rows.length?$('div',{style:'overflow-x:auto'},t):$('div',{class:'note'},'Nothing matches that search.')));
+    } else {
+      const H=MX.contra.h,rows=MX.contra.r.filter(match);
+      const t=$('table',{class:'rv',style:'min-width:1000px'},$('tr',{},H.map((h,i)=>$('th',{style:'text-align:left;padding:6px 4px;font-size:12px;vertical-align:bottom;border-bottom:2px solid var(--line)'+(i<2?'':';min-width:70px')},h))),rows.map(r=>$('tr',{},r.map((x,i)=>$('td',{style:i<2?'font-weight:600':''},i<2?x:pill(x))))));
+      list.append($('div',{class:'card wide'},$('div',{class:'note',style:'margin-bottom:8px'},'Avoid = contraindicated. Modify = use the pre-Pilates regression or the precaution on the Classical to pre-Pilates view. OK = suitable with normal screening. A guide for screening only: medical clearance and your own clinical reasoning always override it.'),rows.length?$('div',{style:'overflow-x:auto'},t):$('div',{class:'note'},'Nothing matches that search.')));
+    }
+  };
+  q.addEventListener('input',()=>{window.__mxq=q.value;draw()});
+  draw();
+}
+function noticeEmoji(s){
+const t=' '+String(s||'').toLowerCase()+' ';
+const R=[['⚠️',/\b(urgent|important|essential|must|do not|don't)\b/],['✅',/\b(complete|completed|done|confirm|confirmed|tick|check|checked)\b/],['🎁',/\b(referral|referrals|refer|gift|giveaway)\b/],['🏷️',/(\$|\b(price|prices|offer|offers|sale|discount|black friday)\b)/],['🧦',/\b(product|products|retail|merch|merchandise|socks|grip socks)\b/],['🛍️',/\b(collect|pick up|pickup)\b/],['💳',/\b(paid|payment|payments|prepaid)\b/],['📦',/\b(order|orders|delivery|arrived|received|stock)\b/],['📅',/\b(roster|schedule|shift|shifts|leave|holiday|holidays|closed|christmas|public holiday)\b/],['🧘',/\b(class|classes|reformer|chair|springboard|instructor|instructors|teach|teaching|cover)\b/],['🎉',/\b(milestone|milestones|celebrate|birthday|congratulations|welcome)\b/],['🗓️',/\b(book|booking|bookings|appointment|consult|intro)\b/],['🧽',/\b(clean|cleaning|tidy|laundry|towels|room)\b/],['📣',/\b(share|like|tag|instagram|facebook|post|social)\b/],['👤',/\b(member|members|client|clients)\b/],['👥',/\b(staff|team)\b/],['📘',/\b(training|policy|hr|waiver|education|workshop)\b/]];
+for(const [e,re] of R)if(re.test(t))return e;
+return '';
+}
+function noticeParts(n){
+const strip=s=>s.replace(/^\s*(\d+[.)]|[-•*–])\s+/,'').trim();
+let head=String(n.title||'').trim();
+let lines=String(n.details||'').split(/\r?\n/);
+const hl=head.split(/\r?\n/);head=hl[0].trim();if(hl.length>1)lines=hl.slice(1).concat(lines);
+if(head.length>110){const m=head.match(/^(.+?[.!?])\s+(\S.*)$/);if(m){head=m[1];lines.unshift(m[2])}}
+const out=[];
+lines.forEach(l=>{
+l=l.trim();if(!l)return;
+l.split(/\s+(?=\d+[.)]\s)/).forEach(p=>{
+p=strip(p);if(!p)return;
+if(p.length>140){p.split(/(?<=[.!?](?:\*\*)?)\s+(?=[A-Z0-9"'(*])/).forEach(x=>{x=strip(x);if(x)out.push(x)})}
+else out.push(p);
+});
+});
+return {head:strip(head)||head,bullets:out};
+}
+function noticeText(s){
+const d=$('span',{});
+String(s).split(/(\*\*[^*]+\*\*)/).forEach(p=>{if(/^\*\*[^*]+\*\*$/.test(p))d.append($('strong',{},p.slice(2,-2)));else if(p)d.append(document.createTextNode(p))});
+return d;
+}
+function noticesBoard(){
+const today=todayAEST();
+const list=C('i_notices').filter(n=>!n.until||n.until>=today);
+const mgr=isMgr();
+const box=$('div',{class:'card wide',id:'notices',style:'background:#fff;border:1px solid #D3E2F3;border-radius:14px;padding:14px 16px'});
+box.append($('div',{style:'font-weight:700;font-size:16px;letter-spacing:.06em;text-transform:uppercase;color:#3E5F86;margin-bottom:8px'},'Notice board'));
+const wrap=$('div',{style:'display:grid;gap:8px'});
+list.forEach(n=>{
+const isNew=Date.now()-n.created<3*864e5;
+const p=noticeParts(n),he=noticeEmoji(p.head);
+const card=$('div',{style:'background:'+(isNew?'#E1ECF8':'#F2F7FC')+';border:1px solid '+(isNew?'#BBD2EE':'#D3E2F3')+';border-left:4px solid '+(isNew?'#3F6FAE':'#87BEC3')+';border-radius:10px;padding:10px 12px;color:#2E3B42'},
+$('div',{style:'display:flex;gap:8px;align-items:flex-start'},
+$('div',{style:'flex:1;min-width:0;font-weight:600;font-size:15px;line-height:1.35;color:#2F4A6B'},he?he+' ':'',noticeText(p.head)),
+isNew?$('span',{style:'flex:none;background:#5C8CC9;color:#fff;font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;margin-top:1px'},'New'):null),
+p.bullets.length?$('div',{style:'margin-top:6px;display:grid;gap:3px'},p.bullets.map(b=>{const e=noticeEmoji(b);return $('div',{style:'display:flex;gap:4px;font-weight:500;font-size:14px;line-height:1.4'},$('span',{style:'flex:none;width:20px;text-align:center'},e||'•'),$('span',{style:'flex:1;min-width:0;overflow-wrap:anywhere'},noticeText(b)))})):null,
+$('div',{style:'font-size:12px;font-weight:500;color:#56676E;margin-top:6px'},'Posted '+fmtShort(new Date(n.created+10*3600e3).toISOString().slice(0,10))+(n.by?' by '+n.by:'')+(n.until?'. Showing until '+fmtShort(n.until):'')),
+mgr?$('button',{class:'ghost',style:'margin-top:6px',onclick:()=>{if(confirm('Take this notice down?'))content({kind:'notices',action:'delete',id:n.id})}},'Take down'):null);
+wrap.append(card);
+});
+box.append(wrap);
+if(!list.length)box.append($('div',{style:'font-size:14px;font-weight:500;color:#56676E'},mgr?'No notices up. Post one and every instructor sees it here, at the top of every tab.':'No notices right now.'));
+if(!mgr){const sel=$('select',{style:'margin-left:6px'},$('option',{value:''},'Choose your name'),MGRS.map(n=>$('option',{value:n},n)));sel.addEventListener('change',()=>{if(sel.value){setWho(sel.value);render()}});box.append($('div',{style:'margin-top:10px;font-size:13px'},'Nichola, Tyson, Anna or Simone: to post an update, choose your name ',sel))}
+if(mgr){
+const ti=$('input',{type:'text',maxlength:'140',placeholder:'Headline, e.g. Studio closed Christmas Day',style:'width:100%;font-weight:700'});
+const dt=$('textarea',{maxlength:'1000',rows:'2',placeholder:'Details (optional)',style:'width:100%'});
+const un=$('input',{type:'date',title:'Hide after this day (optional)'});
+box.append($('details',{style:'margin-top:8px'},$('summary',{style:'cursor:pointer;font-weight:700;color:#3E5F86;font-size:15px'},'+ Post an update'),
+$('div',{style:'display:grid;gap:6px;margin-top:8px'},ti,dt,$('label',{style:'font-size:13px'},'Show until (optional) ',un),
+$('button',{style:'background:#5C8CC9;color:#fff;font-weight:700;border:0;border-radius:8px;padding:8px 14px;justify-self:start',onclick:()=>{if(!ti.value.trim()){alert('Add a headline');return}content({kind:'notices',action:'add',title:ti.value,details:dt.value,until:un.value})}},'Post notice'))));
+}
+return box;
+}
 function noticeboard(){
   const today=todayAEST(),soon=addDays(today,14);
   const cov=D.rows.filter(r=>r.date>=today&&r.cover&&!r.closed);
@@ -2272,13 +2552,13 @@ function render(){
   const tb=document.getElementById('tabs');tb.replaceChildren(...TABS.map(([k,l])=>$('button',{class:'ghost'+(tab===k?' on':''),onclick:()=>{tab=k;location.hash=k;render()}},l+(k==='changes'&&D&&D.changes.filter(c=>!c.done).length?' ('+D.changes.filter(c=>!c.done).length+')':''))),$('a',{href:'/',style:'align-self:center;margin-left:6px'},'Manager dashboard'));
   const m=document.getElementById('main');m.replaceChildren();
   if(!D)return;
-  const nb=noticeboard();if(nb)m.append(nb);
-  ({schedule:scheduleTab,changes:changesTab,tasks:tasksTab,education:educationTab,lead:leadTab,avail:availTab,plans:plansTab,resources:resourcesTab,events:eventsTab,clients:clientsTab}[tab]||scheduleTab)(m);
+  const nt=noticesBoard();if(nt)m.append(nt);const nb=noticeboard();if(nb)m.append(nb);
+  ({schedule:scheduleTab,changes:changesTab,tasks:tasksTab,education:educationTab,lead:leadTab,avail:availTab,plans:plansTab,matrix:matrixTab,resources:resourcesTab,events:eventsTab,clients:clientsTab}[tab]||scheduleTab)(m);
   document.getElementById('status').textContent='ClubReady checked '+fmtT(D.at)}
 function fromHash(){const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))tab=h}
 window.addEventListener('hashchange',()=>{fromHash();render()});
 (async()=>{fromHash();const j=await api('/api/instructors/data');if(j){D=j;render()}})();
-</script></body></html>`;
+</script><a href="https://command-centre.nichola-b57.workers.dev/" target="_self" rel="noopener" title="Back to your Command Centre" onclick="window.location.assign(this.href);return false" style="position:fixed;left:16px;bottom:16px;z-index:2147483647;pointer-events:auto;background:#2B2421;color:#fff;font:500 13px Poppins,system-ui,sans-serif;padding:9px 15px;border-radius:99px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.18)">&#8592; Command Centre</a></body></html>`;
 
 // ---------- email intake ----------
 // The "Dashboard email tasks" scheduled task posts tasks here from labelled Gmail threads.
@@ -2322,11 +2602,35 @@ async function handleIntake(request, env) {
   return Response.json({ added, skipped });
 }
 
+// ---------- personal teaching calendar feed (read only) ----------
+const CAL_TOKEN = 'c4932a16d76c2ac222931a809acaa33f';
+async function handleCal(url, env) {
+  const m = url.pathname.match(/^\/cal\/([a-f0-9]{32})\/([a-z]+)\.ics$/);
+  if (!m || m[1] !== CAL_TOKEN) return new Response('Not found', { status: 404 });
+  const who = m[2];
+  const ro = await loadRoster(env);
+  const pad = (n) => String(n).padStart(2, '0');
+  const utc = (date, mins) => { const p = date.split('-').map(Number); const x = new Date(Date.UTC(p[0], p[1] - 1, p[2], 0, mins) - 10 * 3600000); return x.getUTCFullYear() + pad(x.getUTCMonth() + 1) + pad(x.getUTCDate()) + 'T' + pad(x.getUTCHours()) + pad(x.getUTCMinutes()) + '00Z'; };
+  const esc = (s) => String(s || '').replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, ' ');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Club Pilates Sippy Downs//Roster//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Club Pilates teaching', 'X-WR-TIMEZONE:Australia/Brisbane', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H'];
+  for (const r of ro.rows) {
+    if (r.closed || firstName(r.instructor) !== who) continue;
+    const end = r.end != null ? r.end : r.start + 50;
+    const title = 'Teaching' + (r.style ? ': ' + r.style : '') + (r.cover ? ' (cover requested)' : '');
+    lines.push('BEGIN:VEVENT', 'UID:' + r.id + '-' + who + '@cps-roster', 'DTSTAMP:' + stamp, 'DTSTART:' + utc(r.date, r.start), 'DTEND:' + utc(r.date, end), 'SUMMARY:' + esc(title), 'LOCATION:Club Pilates Sippy Downs', 'END:VEVENT');
+  }
+  lines.push('END:VCALENDAR');
+  return new Response(lines.join('\r\n') + '\r\n', { headers: { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'no-store' } });
+}
 
 // ---------- one-off check: what can the ClubReady API key do? (read-only GETs) ----------
-async function handleCrProbe(env) {
+async function handleCrProbe(env, url) {
   const S = STORE_ID;
-  const paths = [
+  const custom = (url && url.searchParams.get('p')) ? url.searchParams.get('p').split(',').map(s => s.trim()).filter(s => /^\/[A-Za-z0-9_\/{}.\-]*$/.test(s)).slice(0, 20) : null;
+  const grep = url && url.searchParams.get('grep') ? url.searchParams.get('grep').toLowerCase().slice(0, 40) : '';
+  const extra = {}; if (url) for (const [k, v] of url.searchParams) if (k !== 'p' && k !== 'grep' && /^[A-Za-z]+$/.test(k)) extra[k] = v.slice(0, 100);
+  const paths = custom || [
     '/swagger/docs/v1', '/swagger/v1/swagger.json', '/swagger/docs/v2', '/help', '/docs',
     '/tasks', `/club/${S}/tasks`, `/club/${S}/Tasks`, '/users/tasks', '/sales/tasks',
     '/leadmanagement/tasks', '/membermanagement/tasks', `/club/${S}/prospects`,
@@ -2335,19 +2639,55 @@ async function handleCrProbe(env) {
   const out = [];
   for (const path of paths) {
     try {
-      const q = new URLSearchParams({ ApiKey: env.CR_API_KEY, StoreId: String(S) });
+      const q = new URLSearchParams({ ApiKey: env.CR_API_KEY, StoreId: String(S), ...extra });
       const r = await fetch(`${CR_BASE}${path}?${q}`, { method: 'GET', headers: { Accept: 'application/json', 'X-Forwarded-For': '127.0.0.1' } });
       const txt = await r.text();
       let info = '';
       try {
         const j = JSON.parse(txt);
         if (j && j.paths) info = 'API map: ' + Object.keys(j.paths).join(', ');
+        else if (j && j.ResponseStatus) info = 'error: ' + (j.ResponseStatus.ErrorCode || '') + ' ' + (j.ResponseStatus.Message || '');
         else info = Array.isArray(j) ? ('list of ' + j.length + ' items; fields: ' + Object.keys(j[0] || {}).join(', ')) : ('fields: ' + Object.keys(j || {}).slice(0, 30).join(', '));
-      } catch (e) { info = /<title>([^<]*)/i.test(txt) ? 'page: ' + txt.match(/<title>([^<]*)/i)[1] : txt.slice(0, 80).replace(/\s+/g, ' '); }
-      out.push({ path, status: r.status, info: info.replace(new RegExp(env.CR_API_KEY, 'g'), '[key]').slice(0, 6000) });
+      } catch (e) { info = custom ? txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 6000) : /<title>([^<]*)/i.test(txt) ? 'page: ' + txt.match(/<title>([^<]*)/i)[1] : txt.slice(0, 80).replace(/\s+/g, ' '); }
+      if (grep) { const low = txt.toLowerCase(); const hits = []; let at = low.indexOf(grep); while (at >= 0 && hits.length < 8) { hits.push(txt.slice(Math.max(0, at - 300), at + 1500).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')); at = low.indexOf(grep, at + 1500); } info = hits.length ? hits.join(' ||| ') : 'no match for ' + grep; }
+      out.push({ path, status: r.status, info: info.replace(new RegExp(env.CR_API_KEY, 'g'), '[key]').slice(0, grep ? 14000 : 6000) });
     } catch (e) { out.push({ path, status: 'error', info: String(e.message || e).slice(0, 120) }); }
   }
   return Response.json({ checked: new Date().toISOString(), results: out });
+}
+
+// ---------- ClubReady text test: find a person by name, optionally send one text ----------
+async function handleCrSmsTest(env, url) {
+  const first = (url.searchParams.get('first') || '').trim().slice(0, 40);
+  const last = (url.searchParams.get('last') || '').trim().slice(0, 40);
+  if (!first || !last) return Response.json({ error: 'Give first and last name' }, { status: 400 });
+  const found = await cr(env, '/users/find', { FirstName: first, LastName: last, StoreId: String(STORE_ID) });
+  const list = (found && (found.users || found.Users)) || [];
+  const pick = (u, ...ks) => { for (const k of ks) if (u[k] != null && u[k] !== '') return u[k]; return ''; };
+  const people = list.slice(0, 10).map((u) => {
+    const phone = String(pick(u, 'CellPhone', 'cellPhone', 'MobilePhone', 'Phone', 'phone', 'HomePhone') || '');
+    return {
+      userId: pick(u, 'UserId', 'userId', 'Id', 'id'),
+      name: pick(u, 'FirstName', 'firstName') + ' ' + String(pick(u, 'LastName', 'lastName')).slice(0, 1) + '.',
+      type: pick(u, 'UserType', 'userType', 'Type', 'Status', 'status', 'MemberStatus'),
+      phoneEnds: phone ? phone.replace(/\D/g, '').slice(-3) : 'none',
+      fields: Object.keys(u).slice(0, 40).join(','),
+    };
+  });
+  const send = url.searchParams.get('send') === 'yes';
+  const userId = url.searchParams.get('userId') || '';
+  const text = (url.searchParams.get('text') || '').slice(0, 160);
+  if (!send) return Response.json({ matches: list.length, people });
+  if (!people.some((p) => String(p.userId) === userId)) return Response.json({ error: 'userId is not one of the matches for that name', people }, { status: 400 });
+  if (!text) return Response.json({ error: 'No text given' }, { status: 400 });
+  const q = new URLSearchParams({ ApiKey: env.CR_API_KEY, StoreId: String(STORE_ID), UserId: userId });
+  const r = await fetch(`${CR_BASE}/users/${encodeURIComponent(userId)}/zipwhipmessage/create?${q}`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Forwarded-For': '127.0.0.1' },
+    body: JSON.stringify({ UserId: Number(userId), StoreId: STORE_ID, Subject: 'Studio follow-up', Text: text }),
+  });
+  const body = (await r.text()).replace(new RegExp(env.CR_API_KEY, 'g'), '[key]').slice(0, 1500);
+  return Response.json({ sentTo: userId, status: r.status, response: body });
 }
 
 // ---------- routes ----------
@@ -2359,6 +2699,7 @@ export default {
       return new Response(pageShell('Setup needed', '<h2>Setup not finished</h2><p>The passcode or storage has not been added in Cloudflare yet.</p>'), { status: 503, headers: { 'content-type': 'text/html;charset=utf-8' } });
     }
     if (url.pathname === '/api/intake' && request.method === 'POST') return handleIntake(request, env);
+    if (url.pathname.startsWith('/cal/') && request.method === 'GET') return handleCal(url, env);
     if (url.pathname === '/login' && request.method === 'POST') {
       const form = await request.formData().catch(() => null);
       const given = form ? String(form.get('passcode') || '') : '';
@@ -2375,7 +2716,8 @@ export default {
       const origin = request.headers.get('Origin');
       if (origin && new URL(origin).host !== url.host) return Response.json({ error: 'Blocked' }, { status: 403 });
     }
-    if (url.pathname === '/api/cr-probe') return handleCrProbe(env);
+    if (url.pathname === '/api/cr-probe') return handleCrProbe(env, url);
+    if (url.pathname === '/api/cr-smstest') return handleCrSmsTest(env, url);
     if (url.pathname === '/instructors' || url.pathname === '/instructors/') {
       return new Response(INSTRUCTOR_HTML, { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store' } });
     }
@@ -2385,6 +2727,7 @@ export default {
       if (summary) { const mt = movementMtd(snaps, Date.now()); if (mt) { summary.movement = summary.movement || {}; summary.movement.mtd = mt; } }
       return Response.json({ summary, classes, todos: todos || [], todolog: todolog || [], laze: laze || null, meetings: Array.isArray(meetings) ? meetings : [], recurring: Array.isArray(recurring) ? recurring : [], checklist: await loadChecklist(env), checks: checks || {}, links: Array.isArray(links) ? links : DEFAULT_LINKS, meta: meta || {}, job: job ? { phase: job.phase, page: job.page, idx: job.idx, total: job.cands ? job.cands.length : 0, errors: job.errors || 0 } : null }, { headers: { 'cache-control': 'no-store' } });
     }
+    if (url.pathname === '/api/tidy' && request.method === 'POST') return handleTidy(request, env)
     if (url.pathname === '/api/todos' && request.method === 'POST') return handleTodos(request, env);
     if (url.pathname === '/api/links' && request.method === 'POST') return handleLinks(request, env);
     if (url.pathname === '/api/meetings' && request.method === 'POST') return handleMeetings(request, env);
@@ -2405,9 +2748,11 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    ctx.waitUntil((async () => { try { await runRecurring(env); } catch (e) { /* never block the refresh */ } await runRefresh(env); })());
+    ctx.waitUntil((async () => { const now = Date.now(); const h = new Date(now + AEST_OFFSET_MS).getUTCHours(); if (h >= 5) { try { if (await dailyScheduleCheck(env, now)) return; } catch (e) { /* fall through to the normal refresh */ } } try { await runRecurring(env); } catch (e) { /* never block the refresh */ } await runRefresh(env); })());
   },
 };
 
 // Exported for the local tests only.
 export { loadChecklist, handleInstrApi, instrCompare, parseSheet, normaliseSheetUrl, csvRows, sheetDate, startMins, handleTodos, INSTRUCTOR_HTML, DASHBOARD_HTML, runRefresh, classifyMember, sourceGroup, parseDate, maybeLaze, occurrence, runRecurring, DEFAULT_CHECKLIST, DEFAULT_RECURRING };
+
+

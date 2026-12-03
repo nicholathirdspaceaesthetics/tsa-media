@@ -1,12 +1,12 @@
 # Club Pilates Sippy Downs studio dashboard
 
-`worker.js` is the master copy of the Cloudflare Worker `icy-pine-4f18`
+`worker.js` is the backup copy of the live Cloudflare Worker `icy-pine-4f18`
 (https://icy-pine-4f18.nichola-b57.workers.dev/ and /instructors).
 
 Rules:
-- Every change starts from this file, never from code pasted into a chat.
-- After Nichola deploys a change in Cloudflare, this file is updated in the same session.
+- Every change starts from the live code in Cloudflare, never from an old copy or code pasted into a chat.
+- Straight after every deploy, the live code is pulled back from Cloudflare and saved here, in the same session, so this copy always matches what the team sees (Nichola's standing instruction, 3 Dec 2026).
 - Secrets (CR_API_KEY, DASH_PASSCODE, CHAT_SECRET, INTAKE_KEY) live in Cloudflare only, never in this file.
-- Only Nichola deploys to Cloudflare.
 
-Last deployed: 12 Nov 2026. Pending deploy (16 Nov): to-do list split into columns for Anna, Tyson, Nichola, and Simone and Anyone.
+Last synced with live: 3 Dec 2026 (includes the restyled instructor Notice Board).
+SHA-256 of worker.js at that sync: 3f1a70e7f646dc4849dda3771ec8199f0b77e4631b3e84168f7e852963642cc0
