@@ -71,6 +71,7 @@ label.f { display: grid; gap: 6px; font-size: 13px; font-weight: 500; }
 .stickers { display: flex; flex-wrap: wrap; gap: 6px; }
 .stk { width: 44px; height: 44px; padding: 5px; border-radius: 10px; background: var(--choc); border: 0; }
 .stk svg { width: 100%; height: 100%; }
+.stk.ico { background: #E3D2BA; padding: 7px; }
 .fxlist { display: grid; gap: 6px; }
 .fxrow { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; }
 .fxrow .at { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -193,7 +194,8 @@ details summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var
   </section>
 
   <section id="v-kit" hidden>
-    <div class="panel"><h2>Stickers</h2><p class="note">Fine line work in our cream, drawn for Third Space from your Pinterest boards. Used one at a time, never over a face.</p><div class="kitgrid" id="kitSt"></div></div>
+    <div class="panel"><h2>Doodles</h2><p class="note">Hand-drawn cream line work, drawn for Third Space from your references. One at a time, never over a face.</p><div class="kitgrid" id="kitSt"></div></div>
+    <div class="panel"><h2>Icons</h2><p class="note">Clean, rounded icons in chocolate for practical details: when, where, how to book.</p><div class="kitgrid" id="kitIc"></div></div>
     <div class="panel"><h2>Effects</h2><div class="fxdesc" id="kitFx"></div></div>
     <div class="panel"><h2>Music</h2><p class="note" id="kitMusic"></p></div>
   </section>
@@ -201,6 +203,7 @@ details summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var
 
 <script>
 const STICKERS = /*STICKERS*/;
+const ICONS = /*ICONS*/;
 /*FXJS*/
 </script>
 <script>
@@ -210,8 +213,11 @@ const STICKERS = /*STICKERS*/;
   const TRACKS = [/*TRACKS*/];
   const DESC = {
     pov: ["POV hook", "Your first line, big, on screen in the first second."],
-    thought: ["Thought cloud", "A cloud with a few words, popped in beside the speaker, never over a face."],
-    sticker: ["Emoji pop", "One of our fine-line stickers pops in on a beat. Off for clinical treatment content."],
+    thought: ["Thought bubble", "A few words in a soft cream bubble, centred, popped in beside the speaker, never over a face."],
+    speech: ["Speech bubble", "What someone's saying, in a cream bubble with the words centred."],
+    sticker: ["Doodle pop", "A hand-drawn cream doodle (hearts, sparkles, arch, sun) pops in on a beat. Off for clinical treatment content."],
+    icon: ["Info icon", "A clean icon on a cream pill with a few words: when, where, how to book."],
+    statement: ["Statement", "Big, light, uppercase words over the image, editorial style. One line of thought."],
     marker: ["Marker", "An arrow, underline or circle that draws on and fades. Never marks skin as a flaw."],
     caption: ["Caption", "Words on a cream plate, two lines at most, one word in italic bronze."],
     punch: ["Punch-in", "A gentle zoom on the point. Cuts always move forward."],
@@ -220,7 +226,7 @@ const STICKERS = /*STICKERS*/;
     flash: ["Music hit", "A soft flash on the beat, with a cut timed to the music."],
     logo: ["Logo stamp", "Our logo once, at the end, with one call to action."]
   };
-  const ORDER = ["pov", "thought", "sticker", "marker", "caption", "punch", "slowmo", "fade", "flash", "logo"];
+  const ORDER = ["pov", "statement", "thought", "speech", "sticker", "icon", "marker", "caption", "punch", "slowmo", "fade", "flash", "logo"];
   const STATUS = { requested: ["Requested", ""], building: ["Claude building", "warn"], review: ["Needs review", "warn"], changes: ["Changes asked", "warn"], approved: ["Approved", "ok"] };
 
   let db = null, assets = null, user = null, me = null, can = false, names = {};
@@ -281,16 +287,17 @@ const STICKERS = /*STICKERS*/;
   });
 
   /* ---------- effects ---------- */
-  $("#tray").innerHTML = ORDER.map(k => `<button type="button" class="fxbtn" data-fx="${k}"><b>${DESC[k][0]}</b><span>${k === "sticker" || k === "marker" || k === "thought" || k === "caption" || k === "pov" ? "Tap, then choose" : "Tap to add"}</span></button>`).join("");
+  $("#tray").innerHTML = ORDER.map(k => `<button type="button" class="fxbtn" data-fx="${k}"><b>${DESC[k][0]}</b><span>${["sticker", "icon", "statement", "marker", "thought", "speech", "caption", "pov"].includes(k) ? "Tap, then choose" : "Tap to add"}</span></button>`).join("");
   function addFx(e) { e.at = now(); e.clip = cur; fx.push(e); FX.play($("#stage"), e); drawFx(); saveLocal(); }
   function drawSub() {
     const s = $("#sub");
     if (!sub) { s.hidden = true; s.innerHTML = ""; return; }
     s.hidden = false;
-    if (sub === "sticker") s.innerHTML = `<b style="font-weight:500;font-size:14px">Pick a sticker</b><div class="stickers">${Object.keys(STICKERS).map(k => `<button type="button" class="stk" data-stk="${k}" aria-label="${E(STICKERS[k].name)}" title="${E(STICKERS[k].name)}">${FX.svg(STICKERS[k].d)}</button>`).join("")}</div>`;
+    if (sub === "icon") s.innerHTML = `<b style="font-weight:500;font-size:14px">Pick an icon, then the words</b><div class="stickers">${Object.keys(ICONS).map(k => `<button type="button" class="stk ico" data-ico="${k}" aria-label="${E(ICONS[k].name)}" title="${E(ICONS[k].name)}">${icoSvg(k)}</button>`).join("")}</div><label class="f" for="subText">Words on the pill<input type="text" id="subText" value="${E(icoText)}"></label>`;
+    else if (sub === "sticker") s.innerHTML = `<b style="font-weight:500;font-size:14px">Pick a doodle</b><div class="stickers">${Object.keys(STICKERS).map(k => `<button type="button" class="stk" data-stk="${k}" aria-label="${E(STICKERS[k].name)}" title="${E(STICKERS[k].name)}">${FX.svg(STICKERS[k].d)}</button>`).join("")}</div>`;
     else if (sub === "marker") s.innerHTML = `<b style="font-weight:500;font-size:14px">Which marker?</b><div class="btns"><button type="button" data-mark="arrow">Arrow</button><button type="button" data-mark="underline">Underline</button><button type="button" data-mark="circle">Circle</button></div>`;
     else {
-      const ph = { pov: $("#fHook").value || "POV: you finally booked the consultation", thought: "wait… do I have to decide today?", caption: "no pressure, *ever*" }[sub];
+      const ph = { statement: "Good skin is built *slowly*", pov: $("#fHook").value || "POV: you finally booked the consultation", thought: "wait… do I have to decide today?", speech: "can I ask you something?", caption: "no pressure, *ever*" }[sub];
       s.innerHTML = `<label class="f" for="subText">${E(DESC[sub][0])} words${sub === "caption" ? " (put *stars* round the one word to emphasise)" : ""}<input type="text" id="subText" value="${E(ph)}"></label><div class="btns"><button type="button" class="primary" data-subok="1">Show it and add</button><button type="button" data-subx="1">Cancel</button></div>`;
       setTimeout(() => { const i = $("#subText"); if (i) { i.focus(); i.select(); } }, 0);
     }
@@ -298,18 +305,21 @@ const STICKERS = /*STICKERS*/;
   $("#tray").addEventListener("click", e => {
     const b = e.target.closest("[data-fx]"); if (!b) return;
     const k = b.dataset.fx;
-    if (["sticker", "marker", "thought", "caption", "pov"].includes(k)) { sub = sub === k ? null : k; drawSub(); return; }
+    if (["sticker", "icon", "statement", "marker", "thought", "speech", "caption", "pov"].includes(k)) { sub = sub === k ? null : k; drawSub(); return; }
     sub = null; drawSub();
     addFx({ k });
   });
+  let icoText = "Book online";
+  function icoSvg(k) { return `<svg viewBox="0 0 120 120" fill="none" stroke="#5F4325" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${ICONS[k].d.replace('fill="currentFill"', 'fill="#E3D2BA"').replace('fill="currentStroke"', 'fill="#5F4325"')}</svg>`; }
   $("#sub").addEventListener("click", e => {
+    const ic = e.target.closest("[data-ico]"); if (ic) { const t = ($("#subText") || {}).value; if (t) icoText = t; addFx({ k: "icon", icon: ic.dataset.ico, text: icoText }); return; }
     const st = e.target.closest("[data-stk]"); if (st) { addFx({ k: "sticker", sticker: st.dataset.stk, spot: fx.filter(x => x.k === "sticker").length }); return; }
     const mk = e.target.closest("[data-mark]"); if (mk) { addFx({ k: "marker", mark: mk.dataset.mark }); return; }
     if (e.target.closest("[data-subok]")) { const t = $("#subText").value.trim(); if (!t) return; const k = sub; sub = null; drawSub(); addFx({ k, text: t }); return; }
     if (e.target.closest("[data-subx]")) { sub = null; drawSub(); }
   });
   $("#sub").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "subText") { e.preventDefault(); $("#sub [data-subok]").click(); } });
-  function fxText(e) { return e.k === "sticker" ? (STICKERS[e.sticker] || {}).name : e.k === "marker" ? e.mark : e.text ? e.text.replace(/\*/g, "") : ""; }
+  function fxText(e) { return e.k === "sticker" ? (STICKERS[e.sticker] || {}).name : e.k === "icon" ? ((ICONS[e.icon] || {}).name + " · " + (e.text || "")) : e.k === "marker" ? e.mark : e.text ? e.text.replace(/\*/g, "") : ""; }
   function drawFx() {
     const list = fx.map((e, i) => ({ e, i })).sort((a, b) => a.e.clip - b.e.clip || a.e.at - b.e.at);
     $("#fxlist").innerHTML = list.length ? `<b style="font-weight:500;font-size:14px">In the edit, in order</b>` + list.map(({ e, i }) => `<div class="fxrow"><span class="at">Clip ${e.clip + 1}${e.at ? " " + fmtT(e.at) : ""}</span><span class="tx"><b style="font-weight:500">${E(FX.LABEL[e.k])}</b>${fxText(e) ? " · " + E(fxText(e)) : ""}</span><button type="button" data-replay="${i}" aria-label="Show again">Show</button><button type="button" data-del="${i}" aria-label="Remove">Remove</button></div>`).join("") : `<p class="note">No effects yet. Claude will choose them if you leave this empty.</p>`;
@@ -321,7 +331,7 @@ const STICKERS = /*STICKERS*/;
   let playing = false;
   $("#playBtn").addEventListener("click", async () => {
     if (playing) return;
-    const list = fx.length ? [...fx].sort((a, b) => a.clip - b.clip || a.at - b.at) : [{ k: "fade" }, { k: "pov", text: $("#fHook").value || "POV: you finally booked the consultation" }, { k: "thought", text: "wait… do I have to decide today?" }, { k: "sticker", sticker: "thinking" }, { k: "caption", text: "no pressure, *ever*" }, { k: "punch" }, { k: "logo" }];
+    const list = fx.length ? [...fx].sort((a, b) => a.clip - b.clip || a.at - b.at) : [{ k: "fade" }, { k: "pov", text: $("#fHook").value || "POV: you finally booked the consultation" }, { k: "thought", text: "wait… do I have to decide today?" }, { k: "sticker", sticker: "sparkles" }, { k: "caption", text: "no pressure, *ever*" }, { k: "punch" }, { k: "logo" }];
     playing = true; $("#playBtn").textContent = "Playing…";
     for (const x of list) {
       if (clips[x.clip] && x.clip !== cur) { cur = x.clip; setStage(); }
@@ -411,6 +421,7 @@ const STICKERS = /*STICKERS*/;
 
   /* ---------- kit ---------- */
   $("#kitSt").innerHTML = Object.keys(STICKERS).map(k => `<div class="kitst"><div>${FX.svg(STICKERS[k].d, "#FBF8F3", 2.2)}</div>${E(STICKERS[k].name)}</div>`).join("");
+  $("#kitIc").innerHTML = Object.keys(ICONS).map(k => `<div class="kitst"><div style="background:#E3D2BA">${icoSvg(k)}</div>${E(ICONS[k].name)}</div>`).join("");
   $("#kitFx").innerHTML = ORDER.map(k => `<div><b>${DESC[k][0]}</b><span>${DESC[k][1]}</span></div>`).join("") + `<div><b>Speed ramp</b><span>Speeds up through the boring bit, back to normal for the point.</span></div><div><b>Our voice</b><span>Your own voiceover, cleaned up, with music lowered underneath.</span></div>`;
   $("#kitMusic").textContent = TRACKS.length ? "Our upbeat royalty-free tracks: " + TRACKS.map(t => t.name).join(", ") + "." : "Upbeat royalty-free tracks are being chosen. Until then Claude picks one for each reel and tells you which.";
 

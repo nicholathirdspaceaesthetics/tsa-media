@@ -9,9 +9,15 @@
 .fx{position:absolute}
 .fx-pov{top:7%;left:7%;right:7%;color:#FBF8F3;font-weight:600;font-size:7.4cqw;line-height:1.12;letter-spacing:-.01em;text-shadow:0 .4cqw 3cqw rgba(30,18,8,.45);animation:fxUp .55s cubic-bezier(.2,.7,.2,1) both}
 .fx-pov em{font-style:italic;font-weight:500}
-.fx-thought{right:4%;top:24%;width:56cqw;animation:fxPop .5s cubic-bezier(.3,1.5,.5,1) both}
-.fx-thought svg{display:block;width:100%;height:auto;overflow:visible}
-.fx-thought .tt{position:absolute;left:17%;right:13%;top:19%;height:42%;display:flex;align-items:center;justify-content:center;text-align:center;color:#3E2B18;font-weight:500;font-size:3.5cqw;line-height:1.22}
+.fx-thought,.fx-speech{right:6%;top:24%;max-width:58cqw;display:flex;flex-direction:column;align-items:flex-end;animation:fxPop .5s cubic-bezier(.3,1.5,.5,1) both;transform-origin:70% 100%}
+.fx-thought .b,.fx-speech .b{box-sizing:border-box;min-width:34cqw;padding:4.4cqw 6cqw;background:rgba(251,248,243,.97);color:#3E2B18;font-weight:500;font-size:4.1cqw;line-height:1.32;text-align:center;box-shadow:0 1.2cqw 4cqw rgba(30,18,8,.22)}
+.fx-thought .b{border-radius:9cqw}
+.fx-speech .b{border-radius:4.4cqw;position:relative}
+.fx-thought .b em,.fx-speech .b em{font-style:italic;color:#A97A4A;font-weight:600}
+.fx-thought i{display:block;border-radius:50%;background:rgba(251,248,243,.97);box-shadow:0 .8cqw 2.4cqw rgba(30,18,8,.2)}
+.fx-thought i.d1{width:4.2cqw;height:4.2cqw;margin:1.6cqw 18cqw 0 0}
+.fx-thought i.d2{width:2.6cqw;height:2.6cqw;margin:1.2cqw 23cqw 0 0}
+.fx-speech .b::after{content:"";position:absolute;bottom:-3cqw;left:22%;border-width:3.2cqw 3cqw 0 0;border-style:solid;border-color:rgba(251,248,243,.97) transparent transparent transparent}
 .fx-sticker{width:23cqw;height:23cqw;filter:drop-shadow(0 .5cqw 1.6cqw rgba(30,18,8,.35));animation:fxPop .45s cubic-bezier(.3,1.6,.5,1) both}
 .fx-sticker svg{width:100%;height:100%}
 .fx-marker{left:18%;top:40%;width:64cqw;height:44cqw}
@@ -33,3 +39,9 @@
 @keyframes fxFlash{0%{opacity:0}30%{opacity:.32}100%{opacity:0}}
 @keyframes fxFade{0%{opacity:0}45%{opacity:1}55%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.fx,.fx path,.stage .media.kb{animation-duration:.01s!important}}
+.fx-icon{left:7%;bottom:25%;display:flex;align-items:center;gap:2.6cqw;background:rgba(251,248,243,.97);border-radius:99px;padding:2.2cqw 5.2cqw 2.2cqw 2.4cqw;box-shadow:0 1cqw 3.4cqw rgba(30,18,8,.22);animation:fxUp .45s ease-out both}
+.fx-icon .ic{width:9cqw;height:9cqw;flex:none}
+.fx-icon .ic svg{width:100%;height:100%}
+.fx-icon span{font-size:4cqw;font-weight:500;color:#3E2B18;white-space:nowrap}
+.fx-statement{left:16%;right:7%;top:9%;text-align:right;color:#FBF8F3;font-weight:400;font-size:8.4cqw;line-height:1.1;letter-spacing:.03em;text-transform:uppercase;text-shadow:0 .3cqw 2.6cqw rgba(30,18,8,.35);animation:fxUp .7s cubic-bezier(.2,.7,.2,1) both}
+.fx-statement em{font-style:italic}

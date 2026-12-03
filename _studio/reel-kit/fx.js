@@ -10,19 +10,25 @@ const FX = (function () {
     underline: '<path d="M8 120c50-12 110-14 180-4"/><path d="M30 140c40-8 90-9 130-4"/>',
     circle: '<path d="M170 40C140 6 60 2 26 34-6 66 6 132 56 150c50 18 120 2 134-44 10-34-14-66-54-76"/>'
   };
-  const DUR = { pov: 3200, thought: 2600, sticker: 1800, marker: 2200, caption: 3000, flash: 500, fade: 1700, logo: 3200, punch: 1800, slowmo: 2600 };
-  const LABEL = { pov: "POV hook", thought: "Thought cloud", sticker: "Emoji pop", marker: "Marker", caption: "Caption", punch: "Punch-in", slowmo: "Slow-mo", fade: "Fade", logo: "Logo stamp", flash: "Music hit" };
+  const DUR = { pov: 3200, thought: 2600, speech: 2600, icon: 2600, statement: 3400, sticker: 1800, marker: 2200, caption: 3000, flash: 500, fade: 1700, logo: 3200, punch: 1800, slowmo: 2600 };
+  const LABEL = { pov: "POV hook", thought: "Thought bubble", speech: "Speech bubble", icon: "Info icon", statement: "Statement", sticker: "Emoji pop", marker: "Marker", caption: "Caption", punch: "Punch-in", slowmo: "Slow-mo", fade: "Fade", logo: "Logo stamp", flash: "Music hit" };
   function node(e) {
     const el = document.createElement("div");
     el.className = "fx fx-" + e.k;
     if (e.k === "pov") el.innerHTML = emph(e.text || "POV: you finally booked the consultation");
-    else if (e.k === "thought") el.innerHTML = CLOUD + `<div class="tt">${emph(e.text || "wait… what's actually in it?")}</div>`;
+    else if (e.k === "thought") el.innerHTML = `<div class="b">${emph(e.text || "wait… what's actually in it?")}</div><i class="d1"></i><i class="d2"></i>`;
+    else if (e.k === "speech") el.innerHTML = `<div class="b">${emph(e.text || "can I ask you something?")}</div>`;
     else if (e.k === "sticker") {
-      const s = (typeof STICKERS !== "undefined" && STICKERS[e.sticker]) || STICKERS.thinking;
-      el.innerHTML = svg(s.d);
+      const s = (typeof STICKERS !== "undefined" && STICKERS[e.sticker]) || STICKERS.sparkles;
+      el.innerHTML = svg(s.d, "#FBF8F3", 2.4);
       const spot = [["8%", "30%"], ["66%", "18%"], ["62%", "58%"], ["10%", "60%"]][(e.spot || 0) % 4];
       el.style.left = spot[0]; el.style.top = spot[1];
     }
+    else if (e.k === "icon") {
+      const ic = (typeof ICONS !== "undefined" && ICONS[e.icon]) || ICONS.calendar;
+      el.innerHTML = `<span class="ic"><svg viewBox="0 0 120 120" fill="none" stroke="#5F4325" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic.d.replace('fill="currentFill"', 'fill="#FBF8F3"').replace('fill="currentStroke"', 'fill="#5F4325"')}</svg></span><span>${esc(e.text || ic.name)}</span>`;
+    }
+    else if (e.k === "statement") el.innerHTML = emph(e.text || "Good skin is built *slowly*");
     else if (e.k === "marker") el.innerHTML = `<svg viewBox="0 0 200 160" fill="none" stroke="#FBF8F3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${MARK[e.mark] || MARK.arrow}</svg>`;
     else if (e.k === "caption") el.innerHTML = `<span class="plate">${emph(e.text || "the honest answer is *consistency*")}</span>`;
     else if (e.k === "logo") el.innerHTML = `<img src="${e.logo || "logo-cream.svg"}" alt="Third Space Aesthetics"><span>${esc(e.text || "Book a skin consultation")}</span>`, el.classList.add("scrim");

@@ -1,8 +1,9 @@
-{"image":"demo.jpg","duration":9.5,"fadeIn":0.7,"fadeOut":0.6,"fx":[
-{"k":"pov","text":"POV: you finally booked the *consultation*","start":0.3,"end":3.1},
-{"k":"sticker","sticker":"thinking","spot":1,"start":1.5,"end":3.1},
-{"k":"thought","text":"wait… do I have to decide today?","start":3.1,"end":5.7},
-{"k":"punch","start":4.2,"end":5.9},
-{"k":"caption","text":"no. no pressure, *ever*","start":5.8,"end":7.6},
-{"k":"sticker","sticker":"sparkle","spot":2,"start":6.3,"end":7.6},
-{"k":"logo","text":"Book a skin consultation","start":7.5,"end":9.5}]}
+{"image":"demo.jpg","duration":10.5,"fadeIn":0.7,"fadeOut":0.6,"fx":[
+{"k":"pov","text":"POV: you finally booked the *consultation*","start":0.3,"end":3.0},
+{"k":"sticker","sticker":"sparkles","spot":1,"start":1.2,"end":3.0},
+{"k":"thought","text":"wait… do I have to decide today?","start":3.0,"end":5.6},
+{"k":"punch","start":4.0,"end":5.8},
+{"k":"statement","text":"No pressure. *Ever.*","start":5.6,"end":7.6},
+{"k":"sticker","sticker":"heartline","spot":1,"start":6.0,"end":7.6},
+{"k":"icon","icon":"pin","text":"Sippy Downs","start":7.4,"end":8.8},
+{"k":"logo","text":"Book a skin consultation","start":8.6,"end":10.5}]}
