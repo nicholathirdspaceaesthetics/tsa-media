@@ -327,6 +327,7 @@ makeTap($("r3"),"goal",goal?goal.id:"","Open goals");
    {n:"Third Space",ic:"<b>TSA</b>",c:"var(--tsa)",href:"https://third-space.nichola-b57.workers.dev/",badge:count("tsa"),biz:"tsa"},
    {n:"Gymtechs",ic:G.gym,c:"var(--gym)",badge:count("gym"),biz:"gym"},
    {n:"Beyond the Method",ic:G.btm,c:"var(--btm)",href:"https://claude.ai/artifact/UgMHDWkN48qPp5xmXcvoep",badge:count("btm"),biz:"btm"},
+{n:"Personal",ic:G.home,c:"var(--personal)",href:"https://claude.ai/artifact/6Nn5PUNt2d1HRpUCzSe5hw"},
    {n:"Approvals",ic:G.desk,c:"var(--bronze)",sheet:"desk",badge:deskNeeds()},
    {n:"Marketing & Ads",ic:G.ads,c:"var(--gold)",href:"https://claude.ai/artifact/9GBRyUMdAUTxSQKivbRnbz"},
    {n:"Team & Roster",ic:G.team,c:"var(--slate)",href:"https://icy-pine-4f18.nichola-b57.workers.dev/instructors"},
@@ -335,8 +336,7 @@ makeTap($("r3"),"goal",goal?goal.id:"","Open goals");
    {n:"Finance HQ",ic:G.fin,c:"var(--gold)",href:"https://claude.ai/artifact/XGuDagy3Gczcm9YqAp3GQz"},
    {n:"Business 360",ic:'<svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',c:"var(--club)",href:"https://claude.ai/artifact/9oru8gMK2y1cigvwfC4Hpn"},
    {n:"Sales & Funnels",ic:G.funnel,c:"var(--slate)",href:"https://claude.ai/artifact/Rm5s9P78AS7Li1WedjvwkY"},
-   {n:"Creative Studio",ic:G.studio,c:"var(--choc)",href:"https://claude.ai/artifact/QaGAfMKPetJvKxE3eS19WT"},
-{n:"Personal",ic:G.home,c:"var(--personal)",href:"https://claude.ai/artifact/6Nn5PUNt2d1HRpUCzSe5hw"}];
+   {n:"Creative Studio",ic:G.studio,c:"var(--choc)",href:"https://claude.ai/artifact/QaGAfMKPetJvKxE3eS19WT"}];
   $("tiles").innerHTML=T.map((t,i)=>{
     const inner='<span class="ic" style="background:'+t.c+'">'+t.ic+'</span>'+(t.badge?'<span class="badge" aria-label="'+t.badge+' open">'+t.badge+'</span>':'')+'<span>'+esc(t.n)+'</span>'+(t.soon?'<span class="s">Not built yet</span>':'');
     if(t.soon) return '<div class="tile soon" aria-disabled="true">'+inner+'</div>';
