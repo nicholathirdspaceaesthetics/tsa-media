@@ -145,10 +145,13 @@ details summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var
         <div class="stagebar"><button id="playBtn" type="button">Play all effects</button><span class="t" id="tStamp">Clip 1</span></div>
         <div class="clips" id="clips"></div>
         <input type="file" id="fileIn" accept="image/*,video/*" multiple hidden>
+        <input type="file" id="audIn" accept="audio/*,.m4a,.mp3,.wav,.aac" hidden>
         <p class="note" id="upMsg">Tap + to add clips or photos. Phone videos: film in 1080p and keep clips short, under 20 MB each.</p>
         <div class="vo" id="voBox">
           <b>Your voiceover</b>
-          <p class="note">Browsers can't record sound inside this page, so record it on your phone: open the Camera, choose Video, and talk (film yourself, or just point it at the floor). Add it with +, tap it, then tick below. Claude takes the sound from it and lays it under the reel.</p>
+          <p class="note">Record a voice memo on your phone (Voice Memos app, then Share and Save to Files), add it here, and Claude lays it under the reel. A phone video of you talking works too.</p>
+          <div class="btns"><button type="button" id="audBtn">Add a voice memo</button></div>
+          <div id="audPend"></div>
           <label class="vochk" id="voLbl" hidden><input type="checkbox" id="voChk"> <span id="voTxt">Use clip 1 as the voiceover</span></label>
         </div>
       </div>
@@ -289,6 +292,59 @@ const ICONS = /*ICONS*/;
     if (e.target.closest("#addClip")) { if (!assets) { banner("Open this page signed in to Claude to upload clips."); return; } $("#fileIn").click(); return; }
     const b = e.target.closest("[data-clip]"); if (b) { cur = +b.dataset.clip; setStage(); }
   });
+  /* Voice memos: this page can't store audio files, so it turns the memo into a plain video
+     (a chocolate frame with your sound) in the browser, then uploads that as the voiceover clip. */
+  let pendAud = null;
+  $("#audBtn").addEventListener("click", () => { if (!assets) { banner("Open this page signed in to Claude to add a voice memo."); return; } $("#audIn").click(); });
+  $("#audIn").addEventListener("change", e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    pendAud = f; drawAud();
+  });
+  function drawAud(msg) {
+    const h = $("#audPend");
+    if (!pendAud) { h.innerHTML = msg ? `<p class="note" role="status">${E(msg)}</p>` : ""; return; }
+    h.innerHTML = `<div class="sub" style="background:var(--bg)"><b style="font-weight:500;font-size:14px">${E(pendAud.name)}</b><p class="note">${msg ? E(msg) : "Ready. Tap to turn it into your voiceover clip. It takes as long as the memo is, so a 30 second memo takes 30 seconds."}</p><div class="btns"><button type="button" class="primary" id="audGo">Add as voiceover</button><button type="button" id="audX">Cancel</button></div></div>`;
+  }
+  $("#audPend").addEventListener("click", async e => {
+    if (e.target.closest("#audX")) { pendAud = null; drawAud(); return; }
+    if (!e.target.closest("#audGo")) return;
+    const f = pendAud; $("#audGo").disabled = true;
+    try {
+      const vid = await memoToVideo(f, t => drawAud(t));
+      if (vid.size > 20 * 1024 * 1024) throw new Error("big");
+      drawAud("Uploading…");
+      const a = await assets.upload(vid);
+      clips.forEach(x => { if (x.role === "voiceover") delete x.role; });
+      clips.push({ id: a.id, url: a.url, name: f.name, type: a.contentType || vid.type, role: "voiceover" });
+      cur = clips.length - 1; $("#fVoice").value = "Our voice, recorded as one of the clips";
+      pendAud = null; setStage(); saveLocal(); drawAud("Voiceover added. It's marked Voice in your clips.");
+    } catch (err) {
+      drawAud(err && err.message === "big" ? "That memo is too long for one upload. Keep it under about 3 minutes." : err && err.message === "nosupport" ? "This browser can't convert voice memos. Try Chrome on a computer, or record a phone video of yourself talking instead." : "That memo couldn't be converted. Try again, or record a phone video of yourself talking instead.");
+    }
+  });
+  async function memoToVideo(file, prog) {
+    if (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) throw new Error("nosupport");
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw new Error("nosupport");
+    const ac = new AC(); await ac.resume();
+    const buf = await ac.decodeAudioData(await file.arrayBuffer());
+    const cv = document.createElement("canvas"); cv.width = 360; cv.height = 640;
+    const g = cv.getContext("2d"); g.fillStyle = "#5F4325"; g.fillRect(0, 0, 360, 640); g.fillStyle = "#FBF8F3"; g.font = "500 22px Poppins, sans-serif"; g.textAlign = "center"; g.fillText("Voiceover", 180, 320);
+    const vs = cv.captureStream(10), dest = ac.createMediaStreamDestination();
+    const src = ac.createBufferSource(); src.buffer = buf; src.connect(dest);
+    const stream = new MediaStream([vs.getVideoTracks()[0], dest.stream.getAudioTracks()[0]]);
+    const types = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+    const mime = types.find(t => MediaRecorder.isTypeSupported(t)); if (!mime) throw new Error("nosupport");
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 150000, audioBitsPerSecond: 128000 });
+    const chunks = []; rec.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+    const done = new Promise(res => { rec.onstop = res; });
+    const tick = setInterval(() => { g.fillStyle = "#5F4325"; g.fillRect(0, 600, 360, 40); prog && prog("Converting… " + Math.min(Math.round(ac.currentTime - t0), Math.round(buf.duration)) + " of " + Math.round(buf.duration) + " seconds"); }, 500);
+    rec.start(1000); const t0 = ac.currentTime; src.start();
+    await new Promise(res => { src.onended = res; });
+    rec.stop(); await done; clearInterval(tick); ac.close();
+    const type = mime.split(";")[0], ext = type === "video/mp4" ? "mp4" : "webm";
+    return new File(chunks, file.name.replace(/\.[^.]+$/, "") + "-voiceover." + ext, { type });
+  }
+
   $("#fileIn").addEventListener("change", async e => {
     const files = [...e.target.files]; e.target.value = "";
     let ok = 0, big = 0, bad = 0;
