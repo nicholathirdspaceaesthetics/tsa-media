@@ -78,6 +78,11 @@ label.f { display: grid; gap: 6px; font-size: 13px; font-weight: 500; }
 .fxrow .tx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fxrow button { padding: 5px 10px; font-size: 12px; }
 .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.vo { display: grid; gap: 6px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.vo b { font-weight: 500; font-size: 14px; }
+.vochk { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 500; color: var(--choc); }
+.vochk input { width: 18px; height: 18px; accent-color: var(--choc); }
+.clip .vo-tag { position: absolute; left: 3px; bottom: 3px; font-size: 9px; font-weight: 600; background: #694927; color: #fff; border-radius: 5px; padding: 0 4px; }
 .vbtn.rec { background: var(--bad) !important; border-color: var(--bad) !important; color: #fff !important; }
 
 /* Requests and drafts */
@@ -141,6 +146,11 @@ details summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var
         <div class="clips" id="clips"></div>
         <input type="file" id="fileIn" accept="image/*,video/*" multiple hidden>
         <p class="note" id="upMsg">Tap + to add clips or photos. Phone videos: film in 1080p and keep clips short, under 20 MB each.</p>
+        <div class="vo" id="voBox">
+          <b>Your voiceover</b>
+          <p class="note">Browsers can't record sound inside this page, so record it on your phone: open the Camera, choose Video, and talk (film yourself, or just point it at the floor). Add it with +, tap it, then tick below. Claude takes the sound from it and lays it under the reel.</p>
+          <label class="vochk" id="voLbl" hidden><input type="checkbox" id="voChk"> <span id="voTxt">Use clip 1 as the voiceover</span></label>
+        </div>
       </div>
 
       <div style="display:grid;gap:16px;min-width:0">
@@ -153,7 +163,7 @@ details summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var
           </div>
           <label class="f" for="fHook">Hook, the first words on screen<input type="text" id="fHook" placeholder="POV: you finally booked the consultation"></label>
           <label class="f" for="fBrief">Tell Claude what you want<textarea id="fBrief" placeholder="What's it about, what should people feel, anything to include or avoid. Put *stars* around the one word to emphasise."></textarea></label>
-          <div class="btns"><button type="button" class="vbtn" id="voiceBrief" hidden>Voice note</button></div>
+          <div class="btns" style="align-items:center"><button type="button" class="vbtn" id="voiceBrief" hidden>Speak instead of typing</button><span class="note" id="vMsg">Turns what you say into words in the box above. It doesn't record your voice for the reel.</span></div>
           <div class="row2">
             <label class="f" for="fMusic">Music<select id="fMusic"></select></label>
             <label class="f" for="fVoice">Voiceover<select id="fVoice"><option>No voiceover, captions only</option><option>Our voice, recorded as one of the clips</option><option>Use the sound in the clips</option></select></label>
@@ -265,8 +275,15 @@ const ICONS = /*ICONS*/;
   function now() { const m = $("#media"); return m && m.tagName === "VIDEO" ? m.currentTime : 0; }
   function stamp() { const m = $("#media"); $("#tStamp").textContent = "Clip " + (cur + 1) + (m && m.tagName === "VIDEO" ? " · " + fmtT(m.currentTime) : ""); }
   setInterval(stamp, 500);
+  function drawVo() {
+    const c = clips[cur], l = $("#voLbl");
+    if (!c || !/^video/.test(c.type)) { l.hidden = true; return; }
+    l.hidden = false; $("#voChk").checked = c.role === "voiceover"; $("#voTxt").textContent = "Use clip " + (cur + 1) + " as the voiceover";
+  }
+  $("#voChk").addEventListener("change", e => { const c = clips[cur]; if (!c) return; clips.forEach(x => { if (x.role === "voiceover") delete x.role; }); if (e.target.checked) c.role = "voiceover"; if (e.target.checked && $("#fVoice")) $("#fVoice").value = "Our voice, recorded as one of the clips"; drawClips(); saveLocal(); });
   function drawClips() {
-    $("#clips").innerHTML = clips.map((c, i) => `<button type="button" class="clip${i === cur ? " sel" : ""}" data-clip="${i}" aria-label="Clip ${i + 1}: ${E(c.name)}">${/^video/.test(c.type) ? `<video src="${E(c.url)}" muted preload="metadata"></video>` : `<img src="${E(c.url)}" alt="">`}<span class="n">${i + 1}</span></button>`).join("") + `<button type="button" class="clip add" id="addClip" aria-label="Add clips or photos">+</button>`;
+    setTimeout(drawVo, 0);
+    $("#clips").innerHTML = clips.map((c, i) => `<button type="button" class="clip${i === cur ? " sel" : ""}" data-clip="${i}" aria-label="Clip ${i + 1}: ${E(c.name)}">${/^video/.test(c.type) ? `<video src="${E(c.url)}" muted preload="metadata"></video>` : `<img src="${E(c.url)}" alt="">`}<span class="n">${i + 1}</span>${c.role === "voiceover" ? `<span class="vo-tag">Voice</span>` : ""}</button>`).join("") + `<button type="button" class="clip add" id="addClip" aria-label="Add clips or photos">+</button>`;
   }
   $("#clips").addEventListener("click", e => {
     if (e.target.closest("#addClip")) { if (!assets) { banner("Open this page signed in to Claude to upload clips."); return; } $("#fileIn").click(); return; }
@@ -427,12 +444,13 @@ const ICONS = /*ICONS*/;
 
   /* ---------- voice notes ---------- */
   let dict = null, vTarget = null, vOn = false;
-  function voicePaint() { document.querySelectorAll(".vbtn").forEach(b => { b.hidden = !dict; const r = vOn && (b.dataset.voice || b.id) === vTarget; b.classList.toggle("rec", r); b.textContent = r ? "Stop recording" : "Voice note"; }); }
+  function voicePaint() { document.querySelectorAll(".vbtn").forEach(b => { b.hidden = !dict; const r = vOn && (b.dataset.voice || b.id) === vTarget; b.classList.toggle("rec", r); b.textContent = r ? "Listening… tap to stop" : (b.id === "voiceBrief" ? "Speak instead of typing" : "Speak instead of typing"); }); }
   document.addEventListener("click", e => {
     const b = e.target.closest(".vbtn"); if (!b || !dict) return;
     if (vOn) { dict.stop().catch(() => {}); return; }
     vTarget = b.dataset.voice || b.id;
-    dict.start().catch(err => { if (err && err.code === "not_granted") { dict = null; voicePaint(); } });
+    const vm = $("#vMsg"); if (vm && vTarget === "voiceBrief") vm.textContent = "Listening. Talk, then tap to stop. Your words appear in the box.";
+    dict.start().catch(err => { const m = $("#vMsg"); if (m) m.textContent = err && err.code === "not_granted" ? "Microphone access was turned off. Allow it from the page's permissions to use this." : "That didn't start. Try again, or type instead."; if (err && err.code === "not_granted") { dict = null; voicePaint(); } });
   });
   function vField() { return vTarget === "voiceBrief" ? $("#fBrief") : vTarget === "voiceTaste" ? $("#tText") : document.getElementById(vTarget); }
 
@@ -443,7 +461,7 @@ const ICONS = /*ICONS*/;
     if (user) { try { me = await user.id(); can = (await user.isOwner()) || (await user.canEdit()) || (await user.can("data.write")) !== false; } catch (e) {} }
     try { assets = await claude.use("assets"); } catch (e) {}
     try { dict = await claude.use("dictation"); } catch (e) {}
-    if (dict) { dict.onFinal(({ text }) => { const f = vField(); if (f && text) { f.value = (f.value ? f.value.replace(/\s*$/, " ") : "") + text; saveLocal(); } }); dict.onState(({ state }) => { vOn = state === "listening"; voicePaint(); }); }
+    if (dict) { dict.onFinal(({ text }) => { const f = vField(); if (f && text) { f.value = (f.value ? f.value.replace(/\s*$/, " ") : "") + text; saveLocal(); } }); dict.onPartial && dict.onPartial(({ text }) => { const m = $("#vMsg"); if (m && vTarget === "voiceBrief" && text) m.textContent = "Hearing: " + text; }); dict.onState(({ state }) => { if (state !== "listening") { const m = $("#vMsg"); if (m && vTarget === "voiceBrief" && /^Hearing|^Listening/.test(m.textContent)) m.textContent = "Done. Check the words in the box, then tap again to add more."; } vOn = state === "listening"; voicePaint(); }); }
     voicePaint();
     try { db = await claude.use("db"); } catch (e) {}
     $("#who").textContent = !db ? "Open this page signed in to Claude to upload and send requests." : can ? "You can upload, send requests and approve drafts." : "View only.";
