@@ -1747,13 +1747,15 @@ function secHead(title,right){return $('div',{class:'sh'},$('h3',{},title),right
 
 var UEM=[[/urgent|asap|important|must|do not|don't/i,'⚠️'],[/complete|done|confirm|tick/i,'✅'],[/referral|gift/i,'🎁'],[/price|\$|offer|sale|discount|black friday/i,'🏷️'],[/synergie|synergy|skincare|product/i,'🧴'],[/collect|pick it up|pick up/i,'🛍️'],[/paid|pay |payment|prepa/i,'💳'],[/order|deliver|arriv|received|stock/i,'📦'],[/\bled\b|light/i,'💡'],[/roster|schedule|shift|leave|holiday|closed/i,'📅'],[/book|appointment|consult/i,'🗓️'],[/clean|tidy|laundry|room/i,'🧽'],[/member|client/i,'👤'],[/staff|team/i,'👥'],[/check/i,'✅'],[/train|learn|policy|\bhr\b/i,'📘']];
 function uEm(s){for(var i=0;i<UEM.length;i++)if(UEM[i][0].test(s))return UEM[i][1];return '•'}
+var UELEAD=/^((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D|\p{Extended_Pictographic}|\p{Emoji_Modifier})*)\s*(.*)$/u;
+function uSplit(s){var m=String(s).match(UELEAD);return m&&m[2]?[m[1],m[2]]:[uEm(s),s]}
 function updFmt(text){var t=String(text||'').trim(),parts=[];
  t.split(/\n+/).forEach(function(line){line.split(/\s(?=\d+[.)]\s)/).forEach(function(p){p=p.trim();if(p)parts.push(p)})});
  var head=parts.shift()||'',m=head.match(/^(.{8,140}?[.!?])\s+(.+)$/);
  if(m){head=m[1];parts.unshift(m[2])}
  var bul=[];parts.forEach(function(p){p=p.replace(/^(\d+[.)]|[-•*])\s*/,'');var ss=p.length>110?p.split(/(?<=[.!?])\s+(?=[A-Z])/):[p];ss.forEach(function(s){s=s.trim();if(s)bul.push(s)})});
- var he=uEm(head),w=$('div',{class:'uf'},$('div',{class:'uh'},(he!=='•'?he+' ':'')+head));
- if(bul.length)w.appendChild($('ul',{},bul.map(function(s){return $('li',{},$('span',{class:'ue'},uEm(s)),$('span',{},s))})));
+ var hs=uSplit(head),he=hs[0],w=$('div',{class:'uf'},$('div',{class:'uh'},(he!=='•'?he+' ':'')+hs[1]));
+ if(bul.length)w.appendChild($('ul',{},bul.map(function(s){var q=uSplit(s);return $('li',{},$('span',{class:'ue'},q[0]),$('span',{},q[1]))})));
  return w}
 function homeUpdates(ds){var c=$('section',{class:'hs',id:'h-upd'});
  c.appendChild(secHead('Important updates',$('a',{href:'#updates',class:'lnk'},'All updates')));
