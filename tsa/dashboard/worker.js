@@ -2142,7 +2142,7 @@ async function eodSyncMembers(env, rep) {
   const parts = (s) => { const t = lo(s).split(' ').filter(Boolean); return { f: t[0] || '', l: (t.length > 1 ? t[t.length - 1] : ''), all: t.join('') }; };
   const same = (a, b) => { const x = parts(a), y = parts(b); if (!x.all || !y.all) return false; if (x.all === y.all || ed(x.all, y.all) <= 2) return true; const lastOk = x.l && y.l && (x.l === y.l || ed(x.l, y.l) <= 1 || x.all.endsWith(y.l) || y.all.endsWith(x.l)); const firstOk = x.f[0] === y.f[0] || x.f.includes(y.f) || y.f.includes(x.f) || ed(x.f, y.f) <= 2; return !!(lastOk && firstOk); };
   const known = L.members.map((x) => x.name).concat(L.cancels.map((x) => x.name));
-  const have = { has: (k) => known.some((n) => same(n, k)) }, gone = { has: () => false };
+  const close = (p, q) => { const x = lo(p).split(' ').filter(Boolean), y = lo(q).split(' ').filter(Boolean); return !!(x[0] && x[0] === y[0] && x.slice(1).some((w) => y.slice(1).includes(w))); }; const have = { has: (k) => known.some((n) => same(n, k) || close(n, k)) }, gone = { has: () => false };
   let added = 0;
   for (const l of rep.lines) {
     if (l.kind !== 'membership') continue;
