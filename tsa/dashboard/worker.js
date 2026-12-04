@@ -1571,7 +1571,7 @@ function eodView(){
  L.forEach(function(l){total+=l.amount;if(l.kind==='retail')retail+=l.amount;
   if(l.pays){l.pays.forEach(function(p){var share=l.amount*(p.amt/(l.pays.reduce(function(s,x){return s+x.amt},0)||1));M[p.m]=(M[p.m]||0)+share})}else{M[l.method]=(M[l.method]||0)+l.amount}});
  var xeo=0,dys=0,fil=0,rad=0,sun=0;inClinic.forEach(function(k){var u=E.units[k]||{};xeo+=Number(u.xeomin)||0;dys+=Number(u.dysport)||0;fil+=Number(u.filler)||0;rad+=Number(u.radiesse)||0;sun+=Number(u.sunekos)||0});
- var guessNew=inClinic.filter(function(k){return C[k].member}).length;
+ var guessNew=P.newMemberNames?P.newMemberNames.length:inClinic.filter(function(k){return C[k].member}).length;
  var nm=E.newMembers==null?guessNew:E.newMembers;
  function tile(lab,val,sub,dark){return $('div',{class:'card'+(dark?' dark':'')},$('div',{class:'lab'},lab),$('div',{class:'big'},val),sub?$('div',{class:'note'},sub):null)}
  var tiles=$('div',{class:'eodt'});
@@ -1579,7 +1579,7 @@ function eodView(){
  (P.source==='bookings'?[]:['Square','Bank','Card','Cash']).concat(Object.keys(M).filter(function(k){return ['Square','Bank','Card','Cash'].indexOf(k)<0})).forEach(function(k){if(P.source!=='bookings'&&(k==='Card'||k==='Square'||k==='Bank')||M[k])tiles.appendChild(tile(k==='Card'?'Card (members)':k,money2(M[k]||0),total?Math.round((M[k]||0)/total*100)+'%':''))});
  tiles.appendChild(tile('Retail',money2(retail),''));
  tiles.appendChild(tile('Xeomin units',String(xeo),''));tiles.appendChild(tile('Dysport units',String(dys),''));tiles.appendChild(tile('Filler',String(fil),''));
- tiles.appendChild(tile('New members',String(nm),E.newMembers==null?'Best guess, check it':''));
+ tiles.appendChild(tile('New members',String(nm),E.newMembers==null?(P.newMemberNames?(P.newMemberNames.length?'Joined today: '+P.newMemberNames.join(', '):'No one new on the member list'):'Best guess, check it'):''));
  w.appendChild(tiles);
  // clients table
  var card=$('div',{class:'card'},$('h2',{},'Today’s clients'),$('div',{class:'note'},inClinic.length+' clients in clinic. Type Xeomin, Dysport and filler units; everything else is from Momence.'));
@@ -2642,7 +2642,7 @@ async function handleEod(request, env) {
   const num = (v) => Math.round((Number(v) || 0) * 100) / 100;
   let closes = (await getJSON(env, 'eod')) || {};
   if (b.action === 'list') return Response.json({ closes });
-  if (b.action === 'pull') { const day = isD(b.date) ? b.date : dateKey(); const rp = await eodFromReport(env, day, !!b.force); if (rp.ok) { rp.membersAdded = await eodSyncMembers(env, rp); return Response.json(rp); } const fb = await eodPull(env, day); fb.reportError = rp.error; return Response.json(fb); }
+  if (b.action === 'pull') { const day = isD(b.date) ? b.date : dateKey(); const rp = await eodFromReport(env, day, !!b.force); if (rp.ok) { rp.membersAdded = await eodSyncMembers(env, rp); const ML = (await getJSON(env, 'memberlist')) || {}; rp.newMemberNames = (ML.members || []).filter((m) => m.start === day).map((m) => m.name); return Response.json(rp); } const fb = await eodPull(env, day); fb.reportError = rp.error; return Response.json(fb); }
   if (b.action === 'close') {
     const who = PEOPLE.includes(b.who) ? b.who : '';
     if (!who) return bad('Pick your name at the top right first');
