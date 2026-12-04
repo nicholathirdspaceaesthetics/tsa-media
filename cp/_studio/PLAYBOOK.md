@@ -69,6 +69,14 @@ Nichola approved the three story formats on the approvals page; after that, rout
 - Never reuse a hook in `stories-log.json`. Least recently used photo first; never the same photo twice in one day or on consecutive days in the same slot.
 - Only class formats named on the studio's own pages or by Nichola (Reformer Flow, Restore (myofascial release), and the four levels so far). Add to `formats.json` when Nichola confirms more. Never invent a class, time, instructor or price.
 
+## Intro class stories ("Spots available") (Nichola, 5 Dec 2026)
+
+- Only advertise an intro class at a day and time that appears in the ClubReady schedule as class type **"Intro"** (app.clubready.com > Bookings > Classes, list view, filter "Intro"). Never assume a weekly pattern and never re-use an old date or time.
+- Check ClubReady again on the day before each story goes out; if the class has moved or gone, fix or pull the story.
+- The story goes out at 7:00pm the evening before, worded "Intro class tomorrow, <time>." Never "today".
+- Images: cp/stories/intro/intro-tmrw-<time>.jpg (spec-intro-2026-12.json). Instagram stories only.
+- ClubReady intro times as at 5 Dec 2026: Sun 10:30am, Mon 11:30am, Wed 11:30am, Thu 6:30pm (10 Dec only), Fri 1:00pm. Recheck each week.
+
 ## One feed post a day (Nichola, 17 Nov 2026)
 
 - Never more than one feed post or Reel per day across the Club Pilates channels (stories don't count). Before scheduling, list that day's Buffer posts on both channels.
