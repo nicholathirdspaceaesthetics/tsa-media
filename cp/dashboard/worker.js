@@ -396,7 +396,7 @@ async function runRefresh(env, opts = {}) {
     // Start the daily member job after 4am, or when forced.
     if (!job || job.phase === 'done') {
       const due = opts.force || meta.lastDoneDate !== today && h >= 4;
-      if (!due) { await maybeLaze(env, meta, now, h, opts.force); return 'idle'; }
+      if (!due) { await maybeLaze(env, meta, now, h, opts.force); try { await loyaltyStep(env, now); } catch (e) { meta.lastError = { at: now, message: 'Retention: ' + String(e.message || e).slice(0, 180) }; await putJSON(env, 'meta', meta); } return 'idle'; }
       job = { phase: 'users', page: 1, agg: newAgg(now), cands: [], res: {}, idx: 0, errors: 0 };
     }
     // Heartbeat: if a run is cut off by Cloudflare, the page can say so.
@@ -502,13 +502,13 @@ async function handleTidy(request, env) {
   }
 }
 
-const GR_KINDS = { partners: ['name', 'what', 'status', 'checked', 'notes'], events: ['name', 'date', 'owner', 'outcome', 'notes'], outreach: ['date', 'owner', 'what', 'leads'], ideas: ['idea', 'owner', 'status'] };
+const GR_KINDS = { partners: ['name', 'what', 'status', 'checked', 'notes'], events: ['name', 'date', 'owner', 'outcome', 'notes'], outreach: ['date', 'owner', 'what', 'leads'], ideas: ['idea', 'owner', 'status'], workshops: ['name', 'date', 'time', 'what', 'owner', 'status', 'notes'] };
 async function handleGrassroots(request, env) {
 const body = await request.json().catch(() => ({}));
 const g = (await getJSON(env, 'grassroots')) || {};
 const kind = body.kind;
 if (!GR_KINDS[kind]) return Response.json({ error: 'Unknown list' }, { status: 400 });
-const list = Array.isArray(g[kind]) ? g[kind] : [];
+const list = Array.isArray(g[kind]) ? g[kind] : (kind === 'workshops' ? DEFAULT_WORKSHOPS.slice() : []);
 const clean = (f) => { const o = {}; for (const k of GR_KINDS[kind]) { if (f && f[k] != null && f[k] !== '') o[k] = String(f[k]).trim().slice(0, 300); } return o; };
 const who = cleanWho(body);
 if (body.action === 'add') {
@@ -1374,12 +1374,14 @@ meetings:'<svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4
 recurring:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>',
 history:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
 links:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>'};
+ICO.retention='<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>';
 ICO.approvals=(ICO.links||'').split('<path')[0]+'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>';
 const icoEl=k=>{const s=document.createElement('span');s.className='ic-svg';s.innerHTML=ICO[k]||'';return s};
 function myOpenTasks(){const me=getWho();const open=(D.todos||[]).filter(t=>!t.done&&!t.removed);return me?open.filter(t=>t.owner===me).length:open.filter(t=>t.due&&t.due<new Date(Date.now()+10*3600e3).toISOString().slice(0,10)).length}
 function reviewCount(){const s=D.summary;return s&&s.members?s.members.review:0}
 const APPS=[
 {k:'members',n:'Members',c:'#2F5E8E',badge:reviewCount},
+{k:'retention',n:'Retention',c:'#4A78B5',badge:()=>D.loyalty&&D.loyalty.events?D.loyalty.events.filter(e=>e.give&&!e.given).length:0},
 {k:'todo',n:'Staff to-do',c:'#5C8CC9',badge:myOpenTasks},
 {k:'checklists',n:'Checklists',c:'#4E6A80'},
 {k:'sales',n:'Sales',c:'#3F6FAE',badge:()=>typeof dueCount==='function'?dueCount():0},
@@ -1500,7 +1502,8 @@ const GR={
 partners:{title:'🤝 Local partners',main:'name',fields:[['name','Business','text'],['what','What we have there (cards, display, offer)','text'],['status','Status','select',['Active','Prospect','Paused']],['checked','Last checked','date'],['notes','Notes','text']]},
 events:{title:'🎪 Community events',main:'name',fields:[['name','Event','text'],['date','Date','date'],['owner','Who','select',OWN_NAMES],['outcome','Leads or outcome','text'],['notes','Notes','text']]},
 outreach:{title:'📍 Outreach log',main:'what',fields:[['date','Date','date'],['owner','Who','select',OWN_NAMES],['what','What we did','text'],['leads','Leads','number']]},
-ideas:{title:'💡 Ideas board',main:'idea',fields:[['idea','Idea','text'],['owner','Who','select',OWN_NAMES],['status','Status','select',['Idea','Trying','Done','Parked']]]}};
+ideas:{title:'💡 Ideas board',main:'idea',fields:[['idea','Idea','text'],['owner','Who','select',OWN_NAMES],['status','Status','select',['Idea','Trying','Done','Parked']]]},
+workshops:{title:'📅 Workshop calendar (12 months)',main:'name',fields:[['name','Workshop','text'],['date','Date','date'],['time','Time','text'],['what','What it covers','text'],['owner','Who','select',OWN_NAMES],['status','Status','select',['Proposed','Confirmed','Done','Moved']],['notes','Notes','text']]}};
 async function postGR(b){
 if(!getWho()){alert('Choose your name first (on the Staff to-do or Notice board)');return false}
 const r=await fetch('/api/grassroots',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({who:getWho()},b))});
@@ -1524,6 +1527,77 @@ $('button',{class:'ghost',style:'padding:3px 8px;font-size:12px',onclick:()=>{if
 $('details',{class:'mg',style:'margin-top:8px'},$('summary',{},'+ Add'),$('div',{class:'arow',style:'margin-top:6px'},ins.map(i=>i.el),
 $('button',{onclick:()=>{const fields={};ins.forEach(i=>{if(i.el.value)fields[i.k]=i.el.value});if(!fields[cfg.main]){alert('Fill in '+cfg.fields.find(([k])=>k===cfg.main)[1]);return}postGR({action:'add',kind,fields})}},'Add'))));
 }
+/* retention */
+async function postLoy(b){
+if(!getWho()){alert('Choose your name first (on the Staff to-do or Notice board)');return}
+const r=await fetch('/api/loyalty',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({who:getWho()},b))});
+if(!r.ok){alert('That did not save. Try again.');return}
+const j=await r.json();D.loyalty=j.loyalty;render();
+}
+function loyRows(list,fn,empty){return list&&list.length?list.map(fn):$('div',{class:'mute'},empty)}
+function journeyCard(){
+const TAG={Email:'#5C8CC9',Text:'#3E8A87',Reward:'#B9783A',Team:'#7C93AD',Survey:'#8C6BB1'};
+const DAYS=[
+['Day 0','Welcome','Welcome email: what to expect, book your next 3 classes. 30-day kick-start starts (12 classes in 30 days).',['Email','Text']],
+['Day 2','Why Level 1','What Level 1 is teaching your body, and why everyone starts there.',['Email']],
+['Day 5','Your centre','Your centre is more than your abs.',['Email']],
+['Day 7','Week 1 check-in','Progress text: classes so far and the next goal.',['Text']],
+['Day 9','Breathing','Audible or silent, just keep breathing.',['Email']],
+['Day 14','Halfway','Halfway through the kick-start: your progress so far. Missed 2 weeks: Anna calls.',['Email','Team']],
+['Day 21','The equipment','Meet the Reformer, Wunda chair and springboard.',['Email']],
+['Day 30','Kick-start done','Well done email, plus the one-question NPS survey.',['Email','Survey']],
+['Day 45','Level up?','Is it time to move up a level? Level Up workshop invite.',['Email']],
+['Day 60','Private sessions','Why a private session changes how you move.',['Email']],
+['Day 66','Habit formed','The research says this is roughly when it becomes a habit.',['Email']],
+['Day 90','Check-in','NPS again. Promoters get a referral and Google review ask; low scores go to Anna.',['Survey','Team']]];
+const CLASSES=[
+['10','Buddy class','Free buddy class (booked into a class with space).',['Reward','Email','Team']],
+['20','Private','Complimentary 30-minute private session.',['Reward','Email','Team']],
+['30','Upgrade check','Upgrade offer if coming in often; CP1 and CP2 get a bonus Restore class. Mostly Level 1? Level-up prompt.',['Email','Team']],
+['40','Toe socks','A pair of toe socks from the front desk.',['Reward','Email','Team']],
+['60','Well done','Well done email with their class count.',['Email']],
+['66','Habit','66 classes: it should feel like a habit now, not a push.',['Email']],
+['80','Well done','Well done email with their class count.',['Email']],
+['100','Celebration','100 classes celebration in studio (and socials if they are happy).',['Reward','Email','Team']],
+['120+','Every 20','A well done email every 20 classes after 100.',['Email']]];
+const tags=t=>$('div',{style:'display:flex;gap:4px;flex-wrap:wrap;margin-top:6px'},t.map(x=>$('span',{style:'font-size:11px;font-weight:600;color:#fff;background:'+TAG[x]+';border-radius:999px;padding:2px 8px'},x)));
+const lane=(title,sub,items)=>$('div',{style:'margin-top:14px'},$('div',{style:'font-weight:600'},title),$('div',{class:'mute',style:'font-size:13px;margin-bottom:8px'},sub),
+$('div',{style:'overflow-x:auto;padding-bottom:6px'},$('div',{style:'display:flex;min-width:max-content;position:relative'},
+$('div',{style:'position:absolute;left:0;right:0;top:15px;height:2px;background:var(--line,#ddd)'}),
+items.map(([k,h,d,t])=>$('div',{style:'width:170px;padding-right:12px;position:relative'},
+$('div',{style:'width:32px;height:32px;border-radius:50%;background:#2F5E8E;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;position:relative'},k.replace('Day ','')),
+$('div',{class:'mute',style:'font-size:11px;margin-top:6px;text-transform:uppercase;letter-spacing:.06em'},k.indexOf('Day')===0?k:k+' classes'),
+$('div',{style:'font-weight:600;font-size:14px;margin-top:2px'},h),
+$('div',{style:'font-size:12.5px;line-height:1.4;margin-top:2px'},d),tags(t))))));
+return $('div',{class:'card wide t-meet'},$('h2',{},'Member journey: what each member gets, and when'),
+$('div',{class:'mute',style:'font-size:14px'},'Two tracks run side by side. New members follow the days track from the day they join; everyone follows the class-count track. Existing members join the class-count track at their current count with a one-off launch email.'),
+lane('By days since joining','New members, first 90 days',DAYS),
+lane('By class count','Every member, every milestone',CLASSES),
+$('div',{style:'display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12px'},Object.keys(TAG).map(k=>$('span',{style:'display:flex;align-items:center;gap:5px'},$('span',{style:'width:10px;height:10px;border-radius:50%;background:'+TAG[k]}),k==='Team'?'Team action':k))),
+$('div',{class:'note'},'Emails and texts are planned, not sending yet: they switch on once each one is written and approved. Workshops from the Grassroots calendar are invited along the way.'));
+}
+function retentionView(){
+const L=D.loyalty;
+if(!L)return [journeyCard(),$('div',{class:'card wide t-meet'},$('h2',{},'Member retention'),$('div',{class:'mute'},'Starting up. The dashboard is about to begin counting classes for every member from ClubReady.'))];
+const fmt=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'';
+const status=$('div',{class:'card wide t-meet'},$('h2',{},'Member retention'),
+L.done?$('div',{},'Class counts are live. Milestones are tracked from '+fmt(new Date(L.live+10*3600e3).toISOString().slice(0,10))+' onwards.'):$('div',{},$('div',{style:'font-weight:600'},'Counting class history: back to '+fmt(L.back)+' so far.'),$('div',{class:'mute',style:'font-size:14px'},'Milestones switch on once the full history is counted, so nobody gets a false milestone. This takes a few days and runs on its own.')),
+$('div',{class:'mute',style:'font-size:13px;margin-top:6px'},L.counted+' people counted, '+L.members+' current members matched.'),
+$('details',{class:'mg',style:'margin-top:8px'},$('summary',{},'Milestones and rewards'),L.milestones.map(([m,r])=>$('div',{class:'row'},$('span',{},m+' classes'),$('span',{class:'mute'},r))),$('div',{class:'row'},$('span',{},'Every 20 after 100'),$('span',{class:'mute'},'Well done message'))));
+const ev=$('div',{class:'card wide t-tasks'},$('h2',{},'Milestones in the last 30 days ('+L.events.length+')'),
+loyRows(L.events,e=>$('div',{class:'row',style:'flex-wrap:wrap'},$('span',{style:'flex:1;min-width:160px'},$('div',{style:'font-weight:600'},e.f+' · '+e.m+' classes'),$('div',{class:'mute',style:'font-size:12px'},fmt(e.d)+' · '+e.reward)),
+e.give?(e.given?$('span',{style:'display:flex;gap:6px;align-items:center'},$('span',{class:'mute',style:'font-size:12px'},'Given by '+(e.given.by||'')),$('button',{class:'ghost',style:'padding:3px 8px;font-size:12px',onclick:()=>postLoy({action:'undo',id:e.id,m:e.m})},'Undo')):$('button',{style:'padding:4px 10px;font-size:13px',onclick:()=>postLoy({action:'given',id:e.id,m:e.m})},'Mark given')):null),
+L.done?'No milestones yet this month.':'Milestones start once the class history is counted.'),
+$('div',{class:'note'},'Buddy classes go into classes with space only. Toe socks and private sessions: tick Mark given once handed over or booked.'));
+const soon=$('div',{class:'card t-leads'},$('h2',{},'Coming up: within 2 classes ('+L.soon.length+')'),loyRows(L.soon,p=>$('div',{class:'row'},$('span',{},p.f),$('span',{class:'mute',style:'font-size:13px'},p.n+' now · '+p.next+': '+p.reward)),'Nobody close to a milestone right now.'),$('div',{class:'note'},'Great people to cheer on at the desk this week.'));
+const lvl=$('div',{class:'card t-meet'},$('h2',{},'Ready to level up ('+L.levelUp.length+')'),loyRows(L.levelUp,p=>$('div',{class:'row'},$('span',{},p.f),$('span',{class:'mute',style:'font-size:13px'},p.n+' classes · '+p.l1+'% Level 1 lately')),'Nobody stuck at Level 1.'),$('div',{class:'note'},'Over 30 classes and at least 60% of their last classes at Level 1. Invite them to a 1.5 class or the next Level Up workshop.'));
+const up=$('div',{class:'card t-sales'},$('h2',{},'Upgrade conversations ('+L.upgrade.length+')'),loyRows(L.upgrade,p=>$('div',{class:'row'},$('span',{},p.f),$('span',{class:'mute',style:'font-size:13px'},p.n+' classes · '+p.pk)),'No CP1 or CP2 members ready yet.'),$('div',{class:'note'},'On CP1 or CP2, over 30 classes and coming in regularly. Offer the upgrade, or a bonus Restore class if they have not tried one.'));
+const quiet=$('div',{class:'card t-tasks'},$('h2',{},'Gone quiet: 14+ days ('+L.quiet.length+')'),loyRows(L.quiet,p=>$('div',{class:'row'},$('span',{},p.f),$('span',{class:'mute',style:'font-size:13px'},p.days+' days · '+p.n+' classes')),'Everyone has been in recently.'),$('div',{class:'note'},'Loyalty first: a friendly text about their next milestone often brings people back faster than a "we miss you".'));
+const order=['0-9','10-19','20-29','30-39','40-49','50-59','60-69','70-79','80-89','90-99','100+'];
+const bands=$('div',{class:'card t-leads'},$('h2',{},'Current members by class count'),order.filter(b=>L.bands[b]).map(b=>$('div',{class:'row'},$('span',{},b+' classes'),$('span',{style:'font-weight:600'},String(L.bands[b])))),$('div',{class:'note'},'These groups decide which "well done, here is your class count" email each existing member gets at launch.'));
+return [journeyCard(),status,ev,soon,lvl,up,quiet,bands,grCard('workshops')];
+}
+
 function marketingCard(){
 const L=[['Club Pilates approvals','https://claude.ai/artifact/BhzZ3Rfof5rx6yb5s6Xuxu','Approve posts, stories and ads before they go out'],['Sales strategy','https://claude.ai/artifact/WiM4Qjb1PXZ1kqqbdYEsqd','Offers and campaign plan'],['Instagram @clubpilatessippy','https://www.instagram.com/clubpilatessippy/','Stories, comments and messages'],['Sales & Funnels','https://claude.ai/artifact/Rm5s9P78AS7Li1WedjvwkY','Weekly leads, intros and joins']];
 return $('div',{class:'card wide t-meet'},$('h2',{},'Marketing'),L.map(([n,u,d])=>$('div',{class:'lk'},$('span',{},$('a',{href:u,target:'_blank',rel:'noopener'},n),$('div',{class:'nt'},d)))),
@@ -1537,7 +1611,7 @@ const m=v=>typeof v==='number'?(v<0?'-$':'$')+Math.abs(v).toLocaleString('en-AU'
 const R=[['Income',f.income],['Expenses',f.expenses],['Net profit',f.net],['Cash in the bank',f.cash],['Bills owing',f.payables],['Owed to us',f.receivables]].filter(r=>r[1]!=null);
 return $('div',{class:'card wide t-tasks'},$('h2',{},'Financials'+(f.period?' · '+f.period:'')),R.map(([k,v])=>$('div',{class:'row'},$('span',{},k),$('span',{style:'font-weight:600'+(k==='Net profit'&&v<0?';color:var(--bad)':'')},m(v)))),src('Xero',f.at));
 }
-const SECT={members:'Members',todo:'Staff to-do',checklists:'Checklists',sales:'Sales',marketing:'Marketing',grassroots:'Grassroots',finance:'Financials',studio:'Studio today',links:'Useful links',history:'To-do history',meetings:'Meetings',recurring:'Recurring tasks'};
+const SECT={retention:'Member retention',members:'Members',todo:'Staff to-do',checklists:'Checklists',sales:'Sales',marketing:'Marketing',grassroots:'Grassroots',finance:'Financials',studio:'Studio today',links:'Useful links',history:'To-do history',meetings:'Meetings',recurring:'Recurring tasks'};
 function render(){
 const main=document.getElementById('main'),h=location.hash.slice(1),d=D;
 const k=SECT[h]?h:'';
@@ -1553,7 +1627,8 @@ sales:()=>[leadsCard(d.summary),stageCard(d.summary),hotLeadsCard(),lazeCard(),
 blankPanel('Meta: cost per lead','The Club Pilates ad account belongs to the franchisor, so Meta spend and cost per lead appear here once the franchisor login is connected to Meta. New leads and the funnel above come straight from ClubReady.'),
 blankPanel('Staff calls and emails','Not available from the ClubReady API. They come from the Lead Management activity dashboard, which needs a signed-in browser.')],
 marketing:()=>[marketingCard()],
-grassroots:()=>['partners','events','outreach','ideas'].map(grCard),
+grassroots:()=>['workshops','partners','events','outreach','ideas'].map(grCard),
+retention:()=>retentionView(),
 finance:()=>[financeCard()],
 studio:()=>[classesCard(d.classes)],
 links:()=>[linksCard()],
@@ -2958,6 +3033,123 @@ async function handleCrSmsTest(env, url) {
   return Response.json({ sentTo: userId, status: r.status, response: body });
 }
 
+// ---------- member retention: class counts, milestones, level-up and upgrade prompts ----------
+// Counts every attended class (BookingStatusId 5) from the class rosters, one studio day per run.
+// It first walks back through the studio's history, then keeps up with each new day.
+// Only names and counts are kept: no phone numbers, emails or health details.
+const LOY_START = '2021-01-01';      // stop walking back here (or after 120 empty days)
+const LOY_MAX_CLASSES = 24;          // roster calls per run, well inside the free plan's limit
+const LOY_MILESTONES = [10, 20, 30, 40, 60, 66, 80, 100];
+const LOY_REWARD = {
+  10: 'Free buddy class',
+  20: 'Complimentary 30-minute private session',
+  30: 'Upgrade check (bonus Restore class if on CP1 or CP2)',
+  40: 'Pair of toe socks',
+  60: 'Well done message',
+  66: 'Habit celebration',
+  80: 'Well done message',
+  100: '100 classes celebration',
+};
+const LOY_GIVE = { 10: true, 20: true, 30: true, 40: true, 100: true }; // something physical to hand over or load
+const loyNext = (n) => { for (const m of LOY_MILESTONES) if (m > n) return m; return Math.floor(n / 20) * 20 + 20; };
+const loyReward = (m) => LOY_REWARD[m] || (m > 100 && m % 20 === 0 ? m + ' classes: well done message' : '');
+const isLevel1 = (t) => /\b1\s*\(|\b1\s*$|\bLevel 1\b/i.test(t) && !/1\.5/.test(t) && !/intro/i.test(t);
+const loyCounts = (t) => !/intro|teacher in training|informational|event|zumba/i.test(t || '');
+const loyAddDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+
+async function loyaltyDay(env, L, day, live) {
+  const rows = await cr(env, '/scheduling/class-schedule', { StoreID: STORE_ID, FromDate: day, ToDate: day });
+  const list = (Array.isArray(rows) ? rows : []).filter((c) => loyCounts(c.Title) && (c.MaxSpots - c.FreeSpots) > 0).slice(0, LOY_MAX_CLASSES);
+  for (let i = 0; i < list.length; i += 8) {
+    const batch = list.slice(i, i + 8);
+    const rosters = await Promise.all(batch.map((c) => cr(env, '/scheduling/class-roster', { ClassScheduleId: c.ScheduleId, StoreID: STORE_ID }).catch(() => null)));
+    rosters.forEach((j, bi) => {
+      const title = batch[bi].Title || '';
+      for (const x of (j && Array.isArray(j.ClassRoster) ? j.ClassRoster : [])) {
+        if (x.BookingStatusId !== 5 || !x.UserId) continue;
+        const id = String(x.UserId);
+        const m = L.m[id] || (L.m[id] = { n: 0, f: '', first: day, last: '', r: '' });
+        const nm = [x.FirstName || x.firstName || '', (x.LastName || x.lastName || '')].join(' ').trim();
+        if (nm) m.f = nm.slice(0, 60);
+        const before = m.n;
+        m.n++;
+        if (day < m.first) m.first = day;
+        const lv = isLevel1(title) ? '1' : 'x';
+        if (day > m.last) { m.last = day; m.r = (lv + m.r).slice(0, 20); } else if (m.r.length < 20) m.r += lv;
+        // Milestones only count once the history is complete, so nobody gets a false "10 classes".
+        if (live) {
+          const crossed = LOY_MILESTONES.filter((ms) => before < ms && m.n >= ms);
+          if (m.n > 100 && m.n % 20 === 0 && before < m.n) crossed.push(m.n);
+          for (const ms of crossed) L.ev.unshift({ id, m: ms, d: day });
+        }
+      }
+    });
+  }
+  L.ev = L.ev.slice(0, 400);
+  return list.length;
+}
+
+async function loyaltyStep(env, now) {
+  const L = (await getJSON(env, 'loyalty')) || { m: {}, ev: [], fwd: null, back: null, empty: 0, done: false, live: null };
+  const yesterday = loyAddDays(aestDate(now), -1);
+  let day = null, dir = '';
+  if (!L.fwd) { L.fwd = yesterday; L.back = yesterday; day = yesterday; dir = 'start'; }
+  else if (L.fwd < yesterday) { day = loyAddDays(L.fwd, 1); dir = 'fwd'; }
+  else if (!L.done) { day = loyAddDays(L.back, -1); dir = 'back'; }
+  if (!day) return 'up to date';
+  const n = await loyaltyDay(env, L, day, dir === 'fwd' && L.done);
+  if (dir === 'fwd') L.fwd = day;
+  if (dir === 'back') {
+    L.back = day;
+    L.empty = n ? 0 : (L.empty || 0) + 1;
+    if (day <= LOY_START || L.empty >= 120) { L.done = true; L.live = now; }
+  }
+  L.at = now;
+  await putJSON(env, 'loyalty', L);
+  return dir + ' ' + day + ' (' + n + ' classes)';
+}
+
+// What the dashboard shows: built on the server so the page only gets what it needs.
+async function loyaltyView(env, memberlist) {
+  const L = await getJSON(env, 'loyalty');
+  if (!L) return null;
+  const given = (await getJSON(env, 'loygiven')) || {};
+  const today = aestDate(Date.now());
+  const plans = {};
+  for (const r of (memberlist && memberlist.rows) || []) plans[(r.n || '').toLowerCase()] = { pk: r.pk || '', k: r.k || '' };
+  const people = Object.entries(L.m).map(([id, m]) => {
+    const p = plans[(m.f || '').toLowerCase()] || null;
+    return { id, f: m.f || 'Unknown', n: m.n, last: m.last, first: m.first, r: m.r, pk: p ? p.pk : '', member: !!p && p.k !== 'review' };
+  });
+  const active = people.filter((p) => p.member);
+  const days = (d) => d ? Math.round((Date.parse(today) - Date.parse(d)) / DAY) : 999;
+  const bands = {};
+  for (const p of active) { const b = p.n >= 100 ? '100+' : String(Math.floor(p.n / 10) * 10) + '-' + String(Math.floor(p.n / 10) * 10 + 9); bands[b] = (bands[b] || 0) + 1; }
+  const byId = Object.fromEntries(people.map((p) => [p.id, p]));
+  const events = (L.ev || []).filter((e) => days(e.d) <= 30).map((e) => ({ ...e, f: (byId[e.id] || {}).f || 'Unknown', reward: loyReward(e.m), give: !!LOY_GIVE[e.m], given: given[e.id + ':' + e.m] || null }));
+  const soon = active.filter((p) => days(p.last) <= 21 && loyNext(p.n) - p.n <= 2).map((p) => ({ f: p.f, n: p.n, next: loyNext(p.n), reward: loyReward(loyNext(p.n)) })).sort((a, b) => (a.next - a.n) - (b.next - b.n)).slice(0, 40);
+  const levelUp = active.filter((p) => p.n >= 30 && p.r.length >= 10 && (p.r.split('1').length - 1) / p.r.length >= 0.6 && days(p.last) <= 30)
+    .map((p) => ({ f: p.f, n: p.n, l1: Math.round(100 * (p.r.split('1').length - 1) / p.r.length) })).sort((a, b) => b.l1 - a.l1).slice(0, 60);
+  const upgrade = active.filter((p) => /CP ?1\b|CP ?2\b|CP1|CP2/i.test(p.pk) && p.n >= 30 && days(p.last) <= 14)
+    .map((p) => ({ f: p.f, n: p.n, pk: p.pk })).slice(0, 60);
+  const quiet = active.filter((p) => days(p.last) >= 14 && days(p.last) < 120).map((p) => ({ f: p.f, n: p.n, days: days(p.last) })).sort((a, b) => a.days - b.days).slice(0, 60);
+  return { at: L.at || null, done: !!L.done, back: L.back, fwd: L.fwd, live: L.live || null, counted: people.length, members: active.length, bands, events, soon, levelUp, upgrade, quiet, milestones: LOY_MILESTONES.map((m) => [m, LOY_REWARD[m]]) };
+}
+
+async function handleLoyalty(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const who = cleanWho(body);
+  const key = String(body.id || '').slice(0, 20) + ':' + String(+body.m || 0);
+  const given = (await getJSON(env, 'loygiven')) || {};
+  if (body.action === 'given') given[key] = { at: Date.now(), by: who };
+  else if (body.action === 'undo') delete given[key];
+  else return Response.json({ error: 'Unknown action' }, { status: 400 });
+  await putJSON(env, 'loygiven', given);
+  return Response.json({ ok: true, loyalty: await loyaltyView(env, await getJSON(env, 'memberlist')) });
+}
+
+const DEFAULT_WORKSHOPS = [{"id": "ws-2027-01", "at": 0, "by": "Claude", "name": "Find Your Core", "what": "Foundations: where your centre is and how to switch it on", "date": "2027-01-16", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-02", "at": 0, "by": "Claude", "name": "Pilates for a Happy Back", "what": "Back care: neutral spine, gentle strength, moving with confidence", "date": "2027-02-20", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-03", "at": 0, "by": "Claude", "name": "Level Up: Ready for 1.5?", "what": "Level up workshop: what changes at 1.5 and how to know you're ready", "date": "2027-03-20", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-04", "at": 0, "by": "Claude", "name": "Ankles and Feet", "what": "Ankle mobility, foot strength, toe alignment and grip socks", "date": "2027-04-17", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-05", "at": 0, "by": "Claude", "name": "Restore: Myofascial Release", "what": "How Restore works on the equipment and how to use it between classes", "date": "2027-05-15", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-06", "at": 0, "by": "Claude", "name": "Hips and Posture", "what": "Hip mobility and posture for desk-bound bodies", "date": "2027-06-19", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-07", "at": 0, "by": "Claude", "name": "Level Up: Ready for Level 2?", "what": "Level up workshop: Evolution skills, springs and transitions", "date": "2027-07-17", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-08", "at": 0, "by": "Claude", "name": "Shoulders and Upper Back", "what": "Shoulder stability, upper back strength and spinal extension", "date": "2027-08-21", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-09", "at": 0, "by": "Claude", "name": "Spring Tension Explained", "what": "Heavy vs light springs: when to go up, when to go down, and why", "date": "2027-09-18", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-10", "at": 0, "by": "Claude", "name": "Balance and Strength for Every Age", "what": "Standing work on the springboard and chair for balance", "date": "2027-10-16", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-11", "at": 0, "by": "Claude", "name": "Breathing and Stress", "what": "Breath, the nervous system and switching off", "date": "2027-11-20", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-12", "at": 0, "by": "Claude", "name": "Level Up: Mastery Taster", "what": "Level 2.5 skills taster plus a year-in-review member celebration", "date": "2027-12-18", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}];
+
 // ---------- routes ----------
 
 export default {
@@ -2994,11 +3186,14 @@ export default {
       const [summary, classes, todos, meta, job, todolog, laze, links, meetings, recurring, checklist, checks, snaps] = await Promise.all(['summary', 'classes', 'todos', 'meta', 'job', 'todolog', 'laze', 'links', 'meetings', 'recurring', 'checklist', 'checks', 'snaps'].map((k) => getJSON(env, k)));
       if (summary) { const mt = movementMtd(snaps, Date.now()); if (mt) { summary.movement = summary.movement || {}; summary.movement.mtd = mt; } }
       const [memberlist, grassroots, mnotices, finance] = await Promise.all(['memberlist', 'grassroots', 'mnotices', 'finance'].map((k) => getJSON(env, k)));
-return Response.json({ memberlist, grassroots: grassroots || {}, mnotices: Array.isArray(mnotices) ? mnotices : [], finance, summary, classes, todos: todos || [], todolog: todolog || [], laze: laze || null, meetings: Array.isArray(meetings) ? meetings : [], recurring: Array.isArray(recurring) ? recurring : [], checklist: await loadChecklist(env), checks: checks || {}, links: Array.isArray(links) ? links : DEFAULT_LINKS, meta: meta || {}, job: job ? { phase: job.phase, page: job.page, idx: job.idx, total: job.cands ? job.cands.length : 0, errors: job.errors || 0 } : null }, { headers: { 'cache-control': 'no-store' } });
+const gr = grassroots || {}; if (!Array.isArray(gr.workshops)) gr.workshops = DEFAULT_WORKSHOPS;
+      const loyalty = await loyaltyView(env, memberlist).catch(() => null);
+return Response.json({ loyalty, memberlist, grassroots: gr, mnotices: Array.isArray(mnotices) ? mnotices : [], finance, summary, classes, todos: todos || [], todolog: todolog || [], laze: laze || null, meetings: Array.isArray(meetings) ? meetings : [], recurring: Array.isArray(recurring) ? recurring : [], checklist: await loadChecklist(env), checks: checks || {}, links: Array.isArray(links) ? links : DEFAULT_LINKS, meta: meta || {}, job: job ? { phase: job.phase, page: job.page, idx: job.idx, total: job.cands ? job.cands.length : 0, errors: job.errors || 0 } : null }, { headers: { 'cache-control': 'no-store' } });
     }
     if (url.pathname === '/api/tidy' && request.method === 'POST') return handleTidy(request, env)
     if (url.pathname === '/api/todos' && request.method === 'POST') return handleTodos(request, env);
 if (url.pathname === '/api/grassroots' && request.method === 'POST') return handleGrassroots(request, env);
+if (url.pathname === '/api/loyalty' && request.method === 'POST') return handleLoyalty(request, env);
 if (url.pathname === '/api/mnotices' && request.method === 'POST') return handleMNotices(request, env);
     if (url.pathname === '/api/links' && request.method === 'POST') return handleLinks(request, env);
     if (url.pathname === '/api/meetings' && request.method === 'POST') return handleMeetings(request, env);
