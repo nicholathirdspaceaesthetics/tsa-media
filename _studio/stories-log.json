@@ -348,5 +348,75 @@
   "photo": "261",
   "img": "/_blob/c74508c427f3e748b0e1eaaa03c890a0",
   "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s36",
+  "date": "2026-12-15",
+  "label": "Tue 15 Dec",
+  "time": "8:30am",
+  "hook": "A little pause before the holidays.",
+  "photo": "222",
+  "img": "",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s37",
+  "date": "2026-12-16",
+  "label": "Wed 16 Dec",
+  "time": "8:30am",
+  "hook": "Let's talk skin.",
+  "photo": "12",
+  "img": "",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s38",
+  "date": "2026-12-17",
+  "label": "Thu 17 Dec",
+  "time": "8:30am",
+  "hook": "Come as you are.",
+  "photo": "60",
+  "img": "",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s39",
+  "date": "2026-12-18",
+  "label": "Fri 18 Dec",
+  "time": "8:30am",
+  "hook": "Unhurried care, just for you.",
+  "photo": "110",
+  "img": "",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s40",
+  "date": "2026-12-19",
+  "label": "Sat 19 Dec",
+  "time": "8:30am",
+  "hook": "A conversation worth having.",
+  "photo": "116",
+  "img": "",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s41",
+  "date": "2026-12-20",
+  "label": "Sun 20 Dec",
+  "time": "8:30am",
+  "hook": "Curious? We'd love to chat.",
+  "photo": "213",
+  "img": "",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s42",
+  "date": "2026-12-21",
+  "label": "Mon 21 Dec",
+  "time": "8:30am",
+  "hook": "Wind down the year with care.",
+  "photo": "clinic-hug",
+  "img": "",
+  "status": "Scheduled in Buffer"
  }
 ]
