@@ -35,6 +35,8 @@ body{font-family:P,sans-serif;font-weight:300;color:var(--ink);position:relative
 .bg-cream{background:linear-gradient(160deg,#F5EFE6,#EBE1D3)}
 .bg-oat{background:linear-gradient(160deg,#EFE6D9,#E2D4C1)}
 .bg-choc{background:linear-gradient(150deg,#6E4C29,#4A3119);color:var(--paper)}
+.bg-sand{background:linear-gradient(160deg,#E4D2B8,#D2B994)}
+.bg-caramel{background:linear-gradient(150deg,#B88A5C,#94683F);color:var(--paper)}
 .bg-fcream{background:linear-gradient(160deg,#F8F2EA,#EFE5D8)}
 .bg-cherry{background:linear-gradient(150deg,#A61B33,#74101F);color:var(--paper)}
 body.founder .eyebrow,body.founder .num{color:#A61B33}
@@ -46,7 +48,7 @@ body.founder h1 i{color:inherit}
 .bg-choc .grain,.bg-deep .grain{mix-blend-mode:overlay;opacity:.22}
 .pad{position:absolute;inset:0;padding:var(--p) var(--p) calc(var(--p) + 40px);display:flex;flex-direction:column;z-index:3}
 .eyebrow{font-size:24px;font-weight:500;letter-spacing:.32em;text-transform:uppercase;color:var(--bronze)}
-.bg-choc .eyebrow,.bg-deep .eyebrow,.bg-choc .num,.bg-deep .num{color:#D9B98F}
+.bg-choc .eyebrow,.bg-deep .eyebrow,.bg-caramel .eyebrow,.bg-choc .num,.bg-deep .num{color:#D9B98F}
 .on-photo .eyebrow,.on-photo .num{color:#F4E2C4;text-shadow:0 1px 10px rgba(0,0,0,.45)}
 h1{font-weight:500;letter-spacing:-.035em;line-height:1.02;text-wrap:balance}
 h1 .lt{font-weight:300} h1 i{font-weight:300;font-style:italic}
@@ -101,15 +103,15 @@ def slide_html(s, n, total, W, H):
     body = f'<div class="body" style="margin-top:34px">{"".join(f"<p>{x}</p>" for x in s.get("body", []))}</div>' if s.get("body") else ""
     extra = s.get("extra", "")
     inner = ""
-    if kind in ("text-cream", "text-oat", "text-choc", "text-deep", "text-cherry", "text-fcream"):
+    if kind in ("text-cream", "text-oat", "text-choc", "text-deep", "text-cherry", "text-fcream", "text-sand", "text-caramel"):
         bg = kind.split("-")[1]
         just = {"top": "flex-start", "center": "center", "bottom": "flex-end"}[s.get("align", "center")]
         logo = ""
         if s.get("logo_top"):
-            logo = f'<img class="logo" src="data:image/png;base64,{LOGO["cream" if bg in ("choc","deep","cherry") else "choc"]}" style="width:300px;margin-bottom:auto">'
+            logo = f'<img class="logo" src="data:image/png;base64,{LOGO["cream" if bg in ("choc","deep","cherry","caramel") else "choc"]}" style="width:300px;margin-bottom:auto">'
         inner = f'''<div class="bg-{bg}" style="position:absolute;inset:0"></div><div class="grain"></div>
         <div class="pad" style="justify-content:{just}">{logo}<div>{eyebrow}{num}{'<div style="height:30px"></div>' if (eyebrow or num) and h1 else ''}{h1}{body}{extra}</div></div>'''
-        tone = "light" if bg in ("choc", "deep", "cherry") else "dark"
+        tone = "light" if bg in ("choc", "deep", "cherry", "caramel") else "dark"
         inner = f'<div class="{"bg-"+bg}" style="position:absolute;inset:0;background:none">{inner}</div>'
     elif kind == "photo":
         pos = s.get("pos", "center")

@@ -1,0 +1,19 @@
+[
+ {
+  "id": "405-ingredient-list",
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "256",
+    "pos": "40% 50%",
+    "textpos": "top",
+    "eyebrow": "Label reading",
+    "h": "The ingredient list is in <i>order</i>.",
+    "hs": 88,
+    "body": [
+     "Most to least, down to 1%. Below that, any order."
+    ]
+   }
+  ]
+ }
+]

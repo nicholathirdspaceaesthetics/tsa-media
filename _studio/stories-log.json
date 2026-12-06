@@ -418,5 +418,75 @@
   "photo": "clinic-hug",
   "img": "/_blob/c80b32e9477a98986052eca01ce3c156",
   "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s43",
+  "date": "2026-12-22",
+  "label": "Tue 22 Dec",
+  "time": "8:30am",
+  "hook": "Room to breathe before the holidays.",
+  "photo": "138",
+  "img": "",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s44",
+  "date": "2026-12-23",
+  "label": "Wed 23 Dec",
+  "time": "8:30am",
+  "hook": "Here to listen, whatever you're wondering.",
+  "photo": "209",
+  "img": "",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s45",
+  "date": "2026-12-24",
+  "label": "Thu 24 Dec",
+  "time": "8:30am",
+  "hook": "Looking ahead to a calm new year.",
+  "photo": "270",
+  "img": "",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s46",
+  "date": "2026-12-25",
+  "label": "Fri 25 Dec",
+  "time": "8:30am",
+  "hook": "Merry Christmas, with love from our team.",
+  "photo": "102",
+  "img": "",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s47",
+  "date": "2026-12-26",
+  "label": "Sat 26 Dec",
+  "time": "8:30am",
+  "hook": "Take the slow road into 2027.",
+  "photo": "124",
+  "img": "",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s48",
+  "date": "2026-12-27",
+  "label": "Sun 27 Dec",
+  "time": "8:30am",
+  "hook": "Plan a little care for the new year.",
+  "photo": "196",
+  "img": "",
+  "status": "Scheduled in Buffer"
+ },
+ {
+  "id": "s49",
+  "date": "2026-12-28",
+  "label": "Mon 28 Dec",
+  "time": "8:30am",
+  "hook": "Begin 2027 with a good chat.",
+  "photo": "146",
+  "img": "",
+  "status": "Scheduled in Buffer"
  }
 ]

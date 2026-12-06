@@ -1,0 +1,21 @@
+[
+ {
+  "id": "404-before-you-book",
+  "slides": [
+   {
+    "kind": "split",
+    "img": "261",
+    "pos": "50% 38%",
+    "frac": 0.55,
+    "panel": "choc",
+    "eyebrow": "Before you book",
+    "h": "Three questions worth <i>asking</i>.",
+    "hs": 74,
+    "body": [
+     "Who will I see?<br>How long will we have?<br>Do I have to decide today?"
+    ],
+    "bs": 32
+   }
+  ]
+ }
+]

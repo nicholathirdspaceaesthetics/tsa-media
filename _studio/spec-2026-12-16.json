@@ -1,0 +1,19 @@
+[
+ {
+  "id": "402-gift-voucher",
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "209",
+    "pos": "55% 40%",
+    "eyebrow": "Gift vouchers",
+    "h": "For the one who never books anything for <i>themselves</i>.",
+    "hs": 78,
+    "body": [
+     "Available at any value."
+    ],
+    "shadecss": "background:linear-gradient(180deg,rgba(30,20,10,0) 25%,rgba(30,20,10,.45) 50%,rgba(30,20,10,.9) 100%)"
+   }
+  ]
+ }
+]
