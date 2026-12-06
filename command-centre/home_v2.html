@@ -150,6 +150,21 @@ h3.sec{scroll-margin-top:16px}
 .wx{flex:1;min-width:0;word-break:break-word}
 .we .tick{width:20px;height:20px;flex:0 0 20px;margin-top:-1px}
 .wfree{font-size:13px;color:var(--muted);padding:6px 0;border-top:1px solid var(--hair)}
+#hubTiles{margin-top:6px}
+.monnav{display:flex;gap:8px;margin:0 0 10px}
+#monGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:14px}
+#monGrid .mh{text-align:center;font-size:11px;font-weight:600;color:var(--muted);padding:2px 0}
+#monGrid .mc{position:relative;min-height:52px;border:1px solid var(--hair);border-radius:10px;background:var(--card);font:inherit;color:var(--ink);padding:5px 2px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+#monGrid .mc b{font-weight:500;font-size:13px}
+#monGrid .mc.out{opacity:.4}
+#monGrid .mc.now b{background:var(--choc);color:var(--onbrand);border-radius:999px;padding:0 6px}
+#monGrid .mc.sel{border-color:var(--bronze);box-shadow:0 0 0 1px var(--bronze)}
+#monGrid .md{display:flex;gap:2px;min-height:6px}
+#monGrid .md i{width:6px;height:6px;border-radius:50%;display:block}
+#monGrid .mn{font-size:10px;color:var(--muted)}
+#monDay .we{display:flex;gap:8px;align-items:baseline;padding:9px 14px}
+#monDay .dot{width:8px;height:8px;border-radius:50%;flex:none}
+#monDay .wt{min-width:62px;color:var(--muted);font-size:13px}
 </style>
 </head>
 <body>
@@ -184,7 +199,7 @@ h3.sec{scroll-margin-top:16px}
   <h3 class="sec" id="diaryHead"><span>Today's <em>diary</em></span><button type="button" class="addbtn" data-add="today">+ Add for today</button></h3>
   <div class="card list" id="diary"></div>
 
-<h3 class="sec" id="weekHead"><span>Your <em>week</em></span><span class="acts"><button type="button" class="addbtn wkbtn" data-wk="-1" aria-label="Earlier days">‹ Earlier</button><button type="button" class="addbtn wkbtn" data-wk="1" aria-label="Later days">Later ›</button></span></h3>
+<h3 class="sec" id="weekHead"><span>Your <em>week</em></span><span class="acts"><button type="button" class="addbtn" data-month="1">Month</button><button type="button" class="addbtn wkbtn" data-wk="-1" aria-label="Earlier days">‹ Earlier</button><button type="button" class="addbtn wkbtn" data-wk="1" aria-label="Later days">Later ›</button></span></h3>
 <div class="week" id="week" aria-label="The next seven days"></div>
 
   <p class="foot" id="foot"></p>
@@ -206,6 +221,22 @@ h3.sec{scroll-margin-top:16px}
     <p class="dsum" id="deskSum">Checking your approvals pages&hellip;</p>
     <div id="deskLinks"></div>
     <p class="foot" id="deskFoot"></p>
+  </div>
+</div>
+<div class="sheet" id="sheet-hub" role="dialog" aria-modal="true" aria-label="Business">
+  <div class="panel">
+    <button class="close" type="button" data-close>Close</button>
+    <h4 id="hubTitle"></h4>
+    <div id="hubTiles"></div>
+  </div>
+</div>
+<div class="sheet" id="sheet-month" role="dialog" aria-modal="true" aria-label="Month diary">
+  <div class="panel">
+    <button class="close" type="button" data-close>Close</button>
+    <h4 id="monTitle"></h4>
+    <p class="monnav"><button type="button" class="addbtn" data-mon="-1">&lsaquo; Earlier</button> <button type="button" class="addbtn" data-mon="1">Later &rsaquo;</button></p>
+    <div id="monGrid"></div>
+    <div class="card list" id="monDay"></div>
   </div>
 </div>
 <div class="sheet" id="sheet-biz" role="dialog" aria-modal="true" aria-label="Business tasks">
@@ -322,7 +353,7 @@ makeTap($("r2"),"biz","overdue","Show overdue tasks");
 makeTap($("r3"),"goal",goal?goal.id:"","Open goals");
   // Tiles
   const count=b=>todo.filter(t=>t.biz===b).length;
-  const T=[
+  const ALL=[
    {n:"Club Pilates",ic:G.club,c:"var(--club)",href:"https://icy-pine-4f18.nichola-b57.workers.dev/",badge:count("club"),biz:"club"},
    {n:"Third Space",ic:"<b>TSA</b>",c:"var(--tsa)",href:"https://third-space.nichola-b57.workers.dev/",badge:count("tsa"),biz:"tsa"},
    {n:"Gymtechs",ic:G.gym,c:"var(--gym)",badge:count("gym"),biz:"gym"},
@@ -338,10 +369,19 @@ makeTap($("r3"),"goal",goal?goal.id:"","Open goals");
    {n:"Business 360",ic:'<svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',c:"var(--club)",href:"https://claude.ai/artifact/9oru8gMK2y1cigvwfC4Hpn"},
    {n:"Sales & Funnels",ic:G.funnel,c:"var(--slate)",href:"https://claude.ai/artifact/Rm5s9P78AS7Li1WedjvwkY"},
    {n:"Creative Studio",ic:G.studio,c:"var(--choc)",href:"https://claude.ai/artifact/QaGAfMKPetJvKxE3eS19WT"}];
+  const by=n=>ALL.find(t=>t.n===n);
+  const pick=(n,label)=>{const t=by(n);return t&&t.href?{n:label||n,ic:t.ic,c:t.c,href:t.href}:null};
+  window.HUBS={
+   club:[pick("Club Pilates","Studio dashboard"),pick("Team & Roster"),pick("Education"),pick("Business 360"),pick("Marketing & Ads"),pick("Sales & Funnels"),pick("Creative Studio"),pick("Knowledge base")].filter(Boolean),
+   tsa:[pick("Third Space","Team dashboard"),pick("Finance HQ"),pick("Marketing & Ads"),pick("Sales & Funnels"),pick("Creative Studio"),pick("Knowledge base")].filter(Boolean),
+   gym:[pick("Creative Studio"),pick("Knowledge base")].filter(Boolean),
+   btm:[pick("Beyond the Method","Teaching hub"),pick("BTM HQ"),pick("Creative Studio"),pick("Knowledge base")].filter(Boolean)};
+  const T=["Club Pilates","Third Space","Gymtechs","Beyond the Method"].map(n=>{const t=by(n);return {n:t.n,ic:t.ic,c:t.c,badge:t.badge,hub:t.biz}}).concat([by("Personal"),by("Approvals")]);
   $("tiles").innerHTML=T.map((t,i)=>{
     const inner='<span class="ic" style="background:'+t.c+'">'+t.ic+'</span>'+(t.badge?'<span class="badge" aria-label="'+t.badge+' open">'+t.badge+'</span>':'')+'<span>'+esc(t.n)+'</span>'+(t.soon?'<span class="s">Not built yet</span>':'');
     if(t.soon) return '<div class="tile soon" aria-disabled="true">'+inner+'</div>';
     if(t.sheet) return '<button class="tile" type="button" data-sheet="'+t.sheet+'">'+inner+'</button>';
+    if(t.hub) return '<button class="tile" type="button" data-hub="'+t.hub+'">'+inner+'</button>';
     if(!t.href) return '<button class="tile" type="button" data-biz="'+t.biz+'">'+inner+'</button>';
     return '<a class="tile" href="'+t.href+'"'+(t.href.startsWith("https://claude.ai")?' target="_blank" rel="noopener"':'')+'>'+inner+'</a>';
   }).join("");
@@ -362,6 +402,38 @@ $("moreBtn").textContent=bizF==="all"&&groups.some(g=>g.items.length>4)?(showAll
 renderWeek();
 }
 function addD(iso,n){const x=new Date(iso+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
+let MON=0,MONDATA=null,MONSEL=null;
+function openHub(b){
+ const hs=(window.HUBS||{})[b]||[];const n=DATA?DATA.tasks.filter(mine).filter(t=>t.biz===b&&!t.done).length:0;
+ $("hubTitle").textContent=(BIZ[b]||BIZ.personal).name;
+ $("hubTiles").className=$("tiles").className;
+ $("hubTiles").innerHTML=hs.map(t=>'<a class="tile" href="'+t.href+'"'+(t.href.startsWith("https://claude.ai")?' target="_blank" rel="noopener"':'')+'><span class="ic" style="background:'+t.c+'">'+t.ic+'</span><span>'+esc(t.n)+'</span></a>').join("")+'<button class="tile" type="button" data-biz="'+b+'"><span class="ic" style="background:var(--choc)"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></span>'+(n?'<span class="badge" aria-label="'+n+' open">'+n+'</span>':'')+'<span>To-do list</span></button>';
+ $("sheet-hub").classList.add("open");
+}
+function monFirst(){const t=(DATA&&DATA.today)||todayISO();const d=new Date(t+"T00:00:00Z");d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+MON);return d}
+async function openMonth(step){
+ if(step===0)MON=0;else MON+=step;
+ $("sheet-month").classList.add("open");
+ const f=monFirst();const first=f.toISOString().slice(0,10);const start=addD(first,-((f.getUTCDay()+6)%7));
+ $("monTitle").textContent=f.toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
+ let evs=null,part=false;
+ try{const r=await fetch("/api/month?from="+start,{credentials:"same-origin",cache:"no-store"});if(r.ok){const j=await r.json();if(j&&j.events)evs=j.events}}catch(e){}
+ if(!evs){evs=(WEEK&&WEEK.events)||(DATA&&DATA.events)||[];part=true}
+ MONDATA={start:start,first:first,evs:evs,part:part,month:f.getUTCMonth()};MONSEL=null;renderMonth();
+}
+function renderMonth(){
+ const m=MONDATA;if(!m)return;const today=(DATA&&DATA.today)||todayISO();
+ const tasks=DATA?DATA.tasks.filter(mine).filter(t=>t.due&&!t.done):[];
+ let cells=["M","T","W","T","F","S","S"].map(x=>'<div class="mh">'+x+'</div>').join("");
+ const sel=MONSEL||(today>=m.start&&today<=addD(m.start,41)?today:m.first);
+ for(let i=0;i<42;i++){const d=addD(m.start,i);const inM=new Date(d+"T00:00:00Z").getUTCMonth()===m.month;const de=m.evs.filter(e=>e.day===d);const dt=tasks.filter(t=>t.due===d);
+  const dots=de.slice(0,4).map(e=>'<i style="background:'+((BIZ[e.biz]||BIZ.personal).col)+'"></i>').join("");
+  cells+='<button type="button" class="mc'+(inM?"":" out")+(d===today?" now":"")+(d===sel?" sel":"")+'" data-mday="'+d+'"><b>'+(+d.slice(8))+'</b><span class="md">'+dots+'</span>'+((de.length+dt.length)?'<span class="mn">'+(de.length+dt.length)+'</span>':'')+'</button>';}
+ $("monGrid").innerHTML=cells;
+ const de=m.evs.filter(e=>e.day===sel).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0)||a.start-b.start);const dt=tasks.filter(t=>t.due===sel);
+ const lab=new Date(sel+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
+ $("monDay").innerHTML='<div class="we"><span class="wx"><b>'+lab+'</b></span></div>'+((de.map(e=>'<div class="we"><span class="dot" style="background:'+((BIZ[e.biz]||BIZ.personal).col)+'"></span><span class="wt">'+(e.allDay?"All day":tm(e.start))+'</span><span class="wx">'+esc(e.title)+'</span></div>').join("")+dt.map(t=>'<div class="we"><span class="dot" style="background:'+((BIZ[t.biz]||BIZ.personal).col)+'"></span><span class="wt">To do</span><span class="wx">'+esc(t.text)+'</span></div>').join(""))||'<div class="wfree">Nothing booked</div>')+(m.part?'<p class="foot">Only the next two weeks of your diary are loaded here.</p>':'');
+}
 function renderWeek(){
 const el=$("week");if(!el)return;
 const today=(WEEK&&WEEK.today)||(DATA&&DATA.today)||todayISO();
@@ -460,6 +532,10 @@ const fc=e.target.closest("[data-f]"); if(fc){e.preventDefault();bizF=fc.dataset
 const ad=e.target.closest("[data-add]"); if(ad){e.preventDefault();openAdd(ad.dataset.add,ad.dataset.bizAdd);return}
 const gl=e.target.closest("[data-goal]"); if(gl&&gl.classList.contains("tap")){e.preventDefault();openGoals(gl.dataset.goal);return}
 const gd=e.target.closest("[data-gdone]"); if(gd){e.preventDefault();goalPost({action:"done",id:gd.dataset.gdone}).then(()=>openGoals(curGoal)).catch(saveErr);return}
+  const hb=e.target.closest("[data-hub]"); if(hb){e.preventDefault();openHub(hb.dataset.hub);return}
+  const mo=e.target.closest("[data-month]"); if(mo){e.preventDefault();openMonth(0);return}
+  const mn=e.target.closest("[data-mon]"); if(mn){e.preventDefault();openMonth(+mn.dataset.mon);return}
+  const mdy=e.target.closest("[data-mday]"); if(mdy){e.preventDefault();MONSEL=mdy.dataset.mday;renderMonth();return}
   const sh=e.target.closest("[data-sheet]"); if(sh){e.preventDefault();$("sheet-"+sh.dataset.sheet).classList.add("open");return}
   const bz=e.target.closest("[data-biz]"); if(bz){e.preventDefault();openBiz(bz.dataset.biz);return}
   if(e.target.closest("[data-close]")||e.target.classList.contains("sheet")){document.querySelectorAll(".sheet.open").forEach(s=>s.classList.remove("open"));return}
