@@ -378,7 +378,7 @@ async function handleUpdates(request, env) {
       if (!item.text) item.text = item.url;
     } else if (!item.text) return bad('Add some text first');
     if (key === 'referrals') { item.member = clean(b.member || b.text, 120); item.text = item.member; item.refs = [clean(b.r1, 120), clean(b.r2, 120), clean(b.r3, 120)]; }
-    if (key === 'offers' || key === 'notes') item.until = isDate(b.until) ? b.until : '';
+    if (key === 'offers' || key === 'notes' || key === 'links') item.until = isDate(b.until) ? b.until : '';
     if (key === 'notes') { item.needAck = !!b.needAck; item.pinned = !!b.pinned; item.acks = {}; }
     u[key].unshift(item); u[key] = u[key].slice(0, 100);
     if (key === 'notes' || key === 'offers') log('posted ' + (key === 'notes' ? 'a notice' : 'an offer'), item.text);
@@ -388,7 +388,7 @@ async function handleUpdates(request, env) {
   } else if (b.action === 'edit') {
     const [k, x] = findAny(b.id); if (!x) return bad('Not found', 404);
     const text = clean(b.text, 600); if (!text) return bad('Add some text first');
-    x.text = text; if (k === 'offers' || k === 'notes') x.until = isDate(b.until) ? b.until : '';
+    x.text = text; if (k === 'offers' || k === 'notes' || k === 'links') x.until = isDate(b.until) ? b.until : '';
     if (k === 'notes' && 'needAck' in b) x.needAck = !!b.needAck;
     x.editedBy = who; x.editedAt = now; log('edited', text);
   } else if (b.action === 'pin' || b.action === 'archive') {
@@ -1765,6 +1765,7 @@ function homeUpdates(ds){var c=$('section',{class:'hs',id:'h-upd'});
  var row=$('div',{class:'updgrid'}),any=0;
  if(s&&s.title&&(!s.until||s.until>=ds)){any=1;row.appendChild($('div',{class:'offer'},$('div',{class:'eyebrow'},'Current offer'),$('div',{class:'otitle'},s.title),s.details?$('div',{class:'odet'},s.details):null,$('div',{class:'meta'},(s.until?'Until '+nice(s.until)+' · ':'')+'Set by '+s.by+', '+fmtT(s.at))))}
  if(of.length){any=1;var oc=$('div',{class:'ublock'},$('div',{class:'eyebrow'},s&&s.title?'Also running':'Current offers'));of.slice(0,4).forEach(function(x){oc.appendChild($('div',{class:'uitem'},$('div',{class:'ut'},updFmt(x.text)),$('div',{class:'meta'},(x.until?'Until '+nice(x.until)+' · ':'')+x.by)))});row.appendChild(oc)}
+ var lk=(U.links||[]).filter(function(x){return liveNote(x,ds)});if(lk.length){any=1;var lb=$('div',{class:'ublock'},$('div',{class:'eyebrow'},'Links to send clients'));lk.slice(0,8).forEach(function(x){lb.appendChild($('div',{class:'uitem'},$('div',{class:'ut'},$('a',{href:x.url,target:'_blank',rel:'noopener',style:'color:var(--choc);font-weight:500'},x.text)),$('div',{class:'meta'},x.until?'Until '+nice(x.until):'Always on')))});row.appendChild(lb)}
  if(nt.length){any=1;var nc=$('div',{class:'ublock wide'},$('div',{class:'eyebrow'},'Team notices'));
   nt.slice(0,6).forEach(function(x){var acks=x.acks||{},mine=WHO&&acks[WHO],fresh=x.needAck?!mine:(Date.now()-x.at<3*864e5&&!mine);
    var who=Object.keys(acks);
@@ -2166,6 +2167,54 @@ async function eodAuto(env) {
   } catch (e) {}
 }
 
+
+// ---------- Client form check: daily team task for tomorrow's new skin and LED clients ----------
+async function formCheck(env) {
+  try {
+    const now = Date.now(), aest = new Date(now + 36e6), today = aest.toISOString().slice(0, 10);
+    if (aest.getUTCHours() < 6) return;
+    if ((await env.STUDIO.get('formcheck_day')) === today) return;
+    const tmr = new Date(now + 36e6 + 864e5).toISOString().slice(0, 10);
+    const s = Date.parse(tmr + 'T00:00:00+10:00'), e = s + 864e5, iso = (ms) => new Date(ms).toISOString();
+    const base = 'pageSize=100&sortBy=startsAt&sortOrder=';
+    let tom = [];
+    for (let p = 0; p < 3; p++) {
+      const r = await momGet(env, 'host/appointments/reservations', 'page=' + p + '&' + base + 'ASC&startAfter=' + iso(s) + '&startBefore=' + iso(e));
+      if (r.status !== 200 || !r.json) return;
+      const L = r.json.payload || []; tom = tom.concat(L); if (L.length < 100) break;
+    }
+    const svc = (a) => String((a.service && a.service.name) || '');
+    const want = tom.filter((a) => !a.cancelledAt && /skin consultation|led/i.test(svc(a)));
+    const seen = new Set();
+    if (want.some((a) => /led/i.test(svc(a)) && !/consultation/i.test(svc(a)))) {
+      for (let p = 0; p < 40; p++) {
+        const r = await momGet(env, 'host/appointments/reservations', 'page=' + p + '&' + base + 'DESC&startBefore=' + iso(s));
+        if (r.status !== 200 || !r.json) return;
+        const L = r.json.payload || [];
+        for (const a of L) { if (a.cancelledAt) continue; for (const t of (a.appointmentAttendees || [])) if (!t.cancelledAt) seen.add(t.memberId); }
+        if (L.length < 100) break;
+      }
+    }
+    const lines = [];
+    for (const a of want) {
+      const consult = /consultation/i.test(svc(a));
+      for (const t of (a.appointmentAttendees || [])) {
+        if (t.cancelledAt || (!consult && seen.has(t.memberId))) continue;
+        const tm = new Date(Date.parse(a.startsAt) + 36e6), h = tm.getUTCHours(), m = tm.getUTCMinutes();
+        lines.push(((h % 12) || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? 'am' : 'pm') + ' ' + svc(a) + ': ' + [t.firstName, t.lastName].filter(Boolean).join(' '));
+      }
+    }
+    if (lines.length) {
+      const list = (await getJSON(env, 'todos')) || [], log = (await getJSON(env, 'todolog')) || [];
+      const text = "Check client forms for tomorrow's new clients (" + lines.length + ')';
+      const notes = lines.join('\n') + '\n\nOpen each booking in Momence. If the client form shows as missing, text them the link: https://momence.com/dashboard/intake-form/dD829J3k7L';
+      list.unshift({ id: crypto.randomUUID(), text, owner: 'Team', due: today, notes: notes.slice(0, 1000), done: false, created: now, createdBy: 'Dashboard', doneAt: null, doneBy: '', urgent: false });
+      log.unshift({ at: now, who: 'Dashboard', action: 'added', text });
+      await putJSON(env, 'todos', list); await putJSON(env, 'todolog', log.slice(0, 500));
+    }
+    await env.STUDIO.put('formcheck_day', today);
+  } catch (e) {}
+}
 
 // ---------- Profit (owners only): Momence + Xero + Juvae ----------
 const PF_OWNERS = ['Nichola', 'Fernanda'];
@@ -2839,7 +2888,7 @@ async function refreshXero(env) {
 }
 
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(Promise.all([memberScanHourly(env), refreshMomence(env), refreshXero(env), refreshMeta(env), eodAuto(env), refreshWeb(env), refreshSocial(env), salesHourly(env), stockSync(env).catch(() => null), onlineOrders(env).catch(() => null)])); },
+  async scheduled(event, env, ctx) { ctx.waitUntil(Promise.all([memberScanHourly(env), refreshMomence(env), refreshXero(env), refreshMeta(env), eodAuto(env), refreshWeb(env), refreshSocial(env), salesHourly(env), stockSync(env).catch(() => null), onlineOrders(env).catch(() => null), formCheck(env)])); },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (!env.DASH_PASSCODE || !env.STUDIO) {
