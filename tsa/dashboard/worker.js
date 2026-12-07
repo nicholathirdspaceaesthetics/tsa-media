@@ -1184,6 +1184,7 @@ function historyView(){loadUpdates();var all=D.todolog.map(function(x){return x}
 function tplCopyBtn(label,txt){var b=$('button',{class:'b sm',onclick:function(){var done=function(){b.textContent='Copied';setTimeout(function(){b.textContent=label},1500)};var fb=function(){var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove();done()};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,fb)}else{fb()}}},label);return b}
 function templatesView(){var NL=String.fromCharCode(10);
 var T=[
+{title:'SMS: New client form',when:'Send by text when a new client books a skin consultation or LED appointment',body:["We're looking forward to welcoming you to Third Space Aesthetics.","","Before your appointment, please set aside approximately 10 minutes to complete your client consultation form. This helps us understand your skin, lifestyle, medical history and individual needs, allowing us to make the most of your time with us.","","We've combined your consultation questions and LED treatment consent into one simple form, so there's no need to complete multiple documents.","","Complete your client consultation form: https://thirdspaceaesthetics.com.au/client-form","","Your information is treated with the utmost care and confidentiality and is only accessible to authorised members of our team.","","We look forward to seeing you in clinic.","The Third Space Aesthetics Team"]},
 {title:'SMS 1: Gentle reminder',when:'1 to 3 days after a failed payment',body:["Hi [first name], it's Third Space. Your payment of $[amount] on [date] didn't go through. You can update your card in the Momence app, or reply and we'll help. Thank you."]},
 {title:'SMS 2: Follow-up',when:'About 7 days after the failed payment, if still unpaid',body:["Hi [first name], a quick follow-up from Third Space. Your payment of $[amount] from [date] is still outstanding. Please update your card in the Momence app or call us on [phone] and we'll sort it together."]},
 {title:'SMS 3: Final text',when:'About 14 days after the failed payment, if still unpaid',body:["Hi [first name], your Third Space account still has $[amount] outstanding from [date]. Please settle this by [due date]. If something has changed for you, reply or call [phone] and we can talk it through."]},
@@ -2216,6 +2217,32 @@ async function formCheck(env) {
   } catch (e) {}
 }
 
+// ---------- Momence stock probe (temporary) ----------
+async function momStockProbe(env) {
+  const out = {};
+  const a = await momAccess(env).catch(() => null);
+  out.hasV2 = !!a;
+  const u = 'https://momence.com/_api/primary/host/' + (Number(env.MOMENCE_HOST_ID) || 326272) + '/products';
+  if (a) { const r = await fetch(u, { headers: { authorization: 'Bearer ' + a, accept: 'application/json' } }); out.bearer = r.status; }
+  const email = String(env.MOMENCE_USERNAME || '').trim(), password = String(env.MOMENCE_PASSWORD || '');
+  for (const p of ['/_api/primary/auth/login', '/_api/primary/auth/sign-in', '/_api/primary/auth/signin', '/_api/primary/login', '/_api/primary/auth/host/login']) {
+    try {
+      const r = await fetch('https://momence.com' + p, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ email, password }) });
+      const ck = r.headers.get('set-cookie') || '';
+      const t = (await r.text()).replace(/[A-Za-z0-9_\-\.]{25,}/g, '[x]').slice(0, 160);
+      out[p] = r.status + ' cookie:' + (ck ? ck.split(';')[0].split('=')[0] : 'none') + ' ' + t;
+      if (r.status < 300 && ck) {
+        const cookie = ck.split(/,(?=\s*[A-Za-z0-9_\-]+=)/).map((c) => c.split(';')[0].trim()).join('; ');
+        const g = await fetch(u, { headers: { cookie, accept: 'application/json' } });
+        const gt = await g.text(); let n = null; try { const j = JSON.parse(gt); n = (j.payload || j).length; } catch (e) {}
+        out.withCookie = g.status + ' n=' + n;
+        break;
+      }
+    } catch (e) { out[p] = 'err ' + String(e).slice(0, 80); }
+  }
+  return out;
+}
+
 // ---------- Profit (owners only): Momence + Xero + Juvae ----------
 const PF_OWNERS = ['Nichola', 'Fernanda'];
 const pfMonthRange = (m) => {
@@ -3002,6 +3029,7 @@ export default {
       }
       return Response.json({ results: out });
     }
+    if (url.pathname === '/api/momence-stock-probe') return Response.json(await momStockProbe(env));
     if (url.pathname === '/api/momence') {
       const out = await momGet(env, url.searchParams.get('path') || 'host/members', url.searchParams.get('q') || 'page=0&pageSize=1');
       return Response.json(out);
