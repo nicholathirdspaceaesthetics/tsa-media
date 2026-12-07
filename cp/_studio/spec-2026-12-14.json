@@ -1,0 +1,681 @@
+[
+ {
+  "id": "cptt07",
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "97",
+    "pos": "50% 30%",
+    "eyebrow": "Teacher Training · January 2027",
+    "h": "Teacher Training: <span class='lt'>could this be you?</span>",
+    "hs": 88,
+    "body": [
+     "Who it suits, and how it works. Swipe."
+    ]
+   },
+   {
+    "kind": "text-ltan",
+    "eyebrow": "It might suit you if",
+    "h": "You love your classes <span class='lt'>and want to know why they work.</span>",
+    "hs": 84,
+    "body": [
+     "You like helping people feel confident.",
+     "You'd like teaching Pilates to become part of your work.",
+     "You want to learn in a real, working studio."
+    ]
+   },
+   {
+    "kind": "text-light",
+    "eyebrow": "How it works",
+    "h": "Three pathways, <span class='lt'>one January start.</span>",
+    "hs": 88,
+    "body": [
+     "Mat + Anatomy, $1,500: 15 to 16 January.",
+     "Reformer + Special Populations, $3,000.",
+     "Both, combined: $4,500.",
+     "Each blends online study with in-person training days and in-studio hours here."
+    ]
+   },
+   {
+    "kind": "text-blue",
+    "eyebrow": "Still wondering?",
+    "h": "Ask us. <span class='lt'>No pressure.</span>",
+    "hs": 96,
+    "body": [
+     "Two scholarships, 50% off your course cost. Ask us how to be considered."
+    ],
+    "cta": "Starts January 2027. Send us a DM or find Teacher Training in our link in bio.",
+    "cs": 25
+   }
+  ]
+ },
+ {
+  "id": "cpt01",
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "28",
+    "pos": "50% 50%",
+    "eyebrow": "Behind the cue",
+    "h": "What is your instructor <span class='lt'>actually watching for?</span>",
+    "hs": 88,
+    "body": [
+     "Four things, every class. Swipe."
+    ]
+   },
+   {
+    "kind": "text-ltan",
+    "eyebrow": "One",
+    "h": "Where things <span class='lt'>are pointing.</span>",
+    "hs": 96,
+    "body": [
+     "Feet, knees and hips. A small change in alignment can change which muscles do the work."
+    ]
+   },
+   {
+    "kind": "text-light",
+    "eyebrow": "Two",
+    "h": "Whether you're <span class='lt'>still breathing.</span>",
+    "hs": 96,
+    "body": [
+     "Holding your breath is very common when something's hard. A steady breath usually makes the movement smoother."
+    ]
+   },
+   {
+    "kind": "text-ltan",
+    "eyebrow": "Three",
+    "h": "Who's in charge: <span class='lt'>you or the springs?</span>",
+    "hs": 96,
+    "body": [
+     "Control matters more than speed. If the carriage is snapping back, the springs are winning."
+    ]
+   },
+   {
+    "kind": "split",
+    "img": "14",
+    "pos": "50% 40%",
+    "frac": 0.5,
+    "panel": "blue",
+    "eyebrow": "Four",
+    "h": "When to make it <span class='lt'>easier, or harder.</span>",
+    "hs": 80,
+    "body": [
+     "Options are part of every class. Taking one is good Pilates, not giving up."
+    ],
+    "cta": "Your first intro class is free, link in bio.",
+    "nologo": true,
+    "pt": 56,
+    "bs": 31
+   }
+  ]
+ },
+ {
+  "id": "cpf01",
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "64",
+    "pos": "50% 40%",
+    "eyebrow": "A first-timer's glossary",
+    "h": "Carriage, footbar, springs? <span class='lt'>Here's what we mean.</span>",
+    "hs": 84,
+    "body": [
+     "Studio words, explained. Swipe."
+    ]
+   },
+   {
+    "kind": "text-ltan",
+    "eyebrow": "On the reformer",
+    "h": "Carriage <span class='lt'>and footbar.</span>",
+    "hs": 100,
+    "body": [
+     "The carriage is the padded platform that slides. The footbar is the bar at the end, where your feet often start. Both get set to suit you."
+    ]
+   },
+   {
+    "kind": "text-light",
+    "eyebrow": "On the reformer",
+    "h": "Springs <span class='lt'>and straps.</span>",
+    "hs": 100,
+    "body": [
+     "Springs set the resistance, and your instructor will tell you which to use. Straps go on your hands or feet and connect you to the springs."
+    ]
+   },
+   {
+    "kind": "text-ltan",
+    "eyebrow": "Beyond the reformer",
+    "h": "Wunda chair <span class='lt'>and springboard.</span>",
+    "hs": 96,
+    "body": [
+     "The Wunda chair: small footprint, big challenge. The springboard: springs on the wall for standing work. Our classes use both."
+    ]
+   },
+   {
+    "kind": "text-blue",
+    "eyebrow": "And finally",
+    "h": "Grip socks. <span class='lt'>Every class.</span>",
+    "hs": 100,
+    "body": [
+     "They're required in every class. Forgot yours? We sell them at the front desk."
+    ],
+    "cta": "Your first intro class is free, link in bio."
+   }
+  ]
+ },
+ {
+  "id": "cpq02",
+  "slides": [
+   {
+    "kind": "quote",
+    "bg": "blue",
+    "eyebrow": "For the weekend",
+    "q": "Slow is not <br>the same as easy.",
+    "hs": 100,
+    "mpos": "right:-480px;bottom:-480px",
+    "ms": 1150
+   }
+  ]
+ },
+ {
+  "id": "cptt08",
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "161",
+    "pos": "50% 30%",
+    "eyebrow": "Teacher Training · January 2027",
+    "h": "Teacher Training: <span class='lt'>why anatomy is part of it.</span>",
+    "hs": 88,
+    "body": [
+     "The why behind every cue. Swipe."
+    ]
+   },
+   {
+    "kind": "text-ltan",
+    "eyebrow": "Anatomy, briefly",
+    "h": "How the body is built, <span class='lt'>and how it moves.</span>",
+    "hs": 88,
+    "body": [
+     "Bones, joints and muscles, and how they work together when you bend, twist, reach and balance."
+    ]
+   },
+   {
+    "kind": "text-light",
+    "eyebrow": "Why teachers need it",
+    "h": "It's the why <span class='lt'>behind the cue.</span>",
+    "hs": 96,
+    "body": [
+     "Knowing how the body moves helps a teacher choose exercises, explain them clearly and offer options for different bodies in the same class."
+    ]
+   },
+   {
+    "kind": "text-blue",
+    "eyebrow": "In January",
+    "h": "Mat + Anatomy. <span class='lt'>15 to 16 January.</span>",
+    "hs": 92,
+    "body": [
+     "$1,500, or $4,500 combined with Reformer + Special Populations. Two scholarships, 50% off your course cost: ask us how to be considered."
+    ],
+    "cta": "Starts January 2027. Send us a DM or find Teacher Training in our link in bio.",
+    "cs": 25
+   }
+  ]
+ },
+ {
+  "id": "2026-12-14-am",
+  "story": true,
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "113",
+    "pos": "50% 30%",
+    "textpos": "bottom",
+    "eyebrow": "This week",
+    "h": "One free class. <span class='lt'>Just springs attached.</span>",
+    "hs": 86,
+    "body": [
+     "Book through the link in bio."
+    ],
+    "pill": "Free intro class",
+    "nofoot": true,
+    "p": 96
+   }
+  ]
+ },
+ {
+  "id": "2026-12-15-am",
+  "story": true,
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "92",
+    "pos": "50% 30%",
+    "textpos": "bottom",
+    "eyebrow": "Before Christmas",
+    "h": "Something just for you, <span class='lt'>before the silly season.</span>",
+    "hs": 86,
+    "body": [
+     "Book through the link in bio."
+    ],
+    "pill": "Free intro class",
+    "nofoot": true,
+    "p": 96
+   }
+  ]
+ },
+ {
+  "id": "2026-12-16-am",
+  "story": true,
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "26",
+    "pos": "45% 35%",
+    "textpos": "bottom",
+    "eyebrow": "Reformer-curious?",
+    "h": "Wondered what the reformer feels like? <span class='lt'>Come and find out.</span>",
+    "hs": 86,
+    "body": [
+     "Book through the link in bio."
+    ],
+    "pill": "Free intro class",
+    "nofoot": true,
+    "p": 96
+   }
+  ]
+ },
+ {
+  "id": "2026-12-17-am",
+  "story": true,
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "75",
+    "pos": "50% 30%",
+    "textpos": "bottom",
+    "eyebrow": "First-timers welcome",
+    "h": "No experience. <span class='lt'>No problem. No pressure.</span>",
+    "hs": 86,
+    "body": [
+     "Book through the link in bio."
+    ],
+    "pill": "Free intro class",
+    "nofoot": true,
+    "p": 96
+   }
+  ]
+ },
+ {
+  "id": "2026-12-18-am",
+  "story": true,
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "268",
+    "pos": "50% 40%",
+    "textpos": "bottom",
+    "eyebrow": "End of the week",
+    "h": "You made it to Friday. <span class='lt'>Your first class is on us.</span>",
+    "hs": 86,
+    "body": [
+     "Book through the link in bio."
+    ],
+    "pill": "Free intro class",
+    "nofoot": true,
+    "p": 96
+   }
+  ]
+ },
+ {
+  "id": "2026-12-19-am",
+  "story": true,
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "254",
+    "pos": "50% 35%",
+    "textpos": "bottom",
+    "eyebrow": "Saturday",
+    "h": "Slow Saturday? <span class='lt'>Try the reformer.</span>",
+    "hs": 86,
+    "body": [
+     "Book through the link in bio."
+    ],
+    "pill": "Free intro class",
+    "nofoot": true,
+    "p": 96
+   }
+  ]
+ },
+ {
+  "id": "2026-12-20-am",
+  "story": true,
+  "slides": [
+   {
+    "kind": "photo",
+    "img": "169",
+    "pos": "50% 25%",
+    "textpos": "bottom",
+    "eyebrow": "Holiday mode",
+    "h": "Holidays coming? <span class='lt'>Try something new while you've got time.</span>",
+    "hs": 86,
+    "body": [
+     "Book through the link in bio."
+    ],
+    "pill": "Free intro class",
+    "nofoot": true,
+    "p": 96
+   }
+  ]
+ },
+ {
+  "id": "2026-12-14-mid",
+  "story": true,
+  "slides": [
+   {
+    "kind": "text-ltan",
+    "eyebrow": "Meet the equipment",
+    "h": "The footbar. <span class='lt'>Where your feet often start.</span>",
+    "hs": 100,
+    "body": [
+     "It's the padded bar at the end of the reformer, and your instructor can set it to suit you."
+    ],
+    "align": "center",
+    "nofoot": true,
+    "mpos": "right:-430px;top:-330px",
+    "ms": 1200
+   }
+  ]
+ },
+ {
+  "id": "2026-12-15-mid",
+  "story": true,
+  "slides": [
+   {
+    "kind": "text-blue",
+    "eyebrow": "How levels work",
+    "h": "Not sure which level? <span class='lt'>Ask us.</span>",
+    "hs": 100,
+    "body": [
+     "Everyone starts at Level 1 Foundations. Levels 2 and 2.5 need experience at the level below and your instructor's go-ahead."
+    ],
+    "align": "center",
+    "nofoot": true,
+    "mpos": "right:-430px;top:-330px",
+    "ms": 1200
+   }
+  ]
+ },
+ {
+  "id": "2026-12-16-mid",
+  "story": true,
+  "slides": [
+   {
+    "kind": "text-light",
+    "eyebrow": "Studio note",
+    "h": "Toe grip socks give each toe <span class='lt'>room to spread.</span>",
+    "hs": 100,
+    "body": [
+     "Grip socks are required in every class, and you'll find toe grip socks at the front desk."
+    ],
+    "align": "center",
+    "nofoot": true,
+    "mpos": "right:-430px;top:-330px",
+    "ms": 1200
+   }
+  ]
+ },
+ {
+  "id": "2026-12-17-mid",
+  "story": true,
+  "slides": [
+   {
+    "kind": "text-ltan",
+    "eyebrow": "First class tip",
+    "h": "Got an old niggle? <span class='lt'>Tell your instructor before class.</span>",
+    "hs": 100,
+    "body": [
+     "They can suggest options so you can work comfortably. If something doesn't feel right, ease off."
+    ],
+    "align": "center",
+    "nofoot": true,
+    "mpos": "right:-430px;top:-330px",
+    "ms": 1200
+   }
+  ]
+ },
+ {
+  "id": "2026-12-18-mid",
+  "story": true,
+  "slides": [
+   {
+    "kind": "text-blue",
+    "eyebrow": "What to wear",
+    "h": "Long hair? <span class='lt'>Pack a hair tie.</span>",
+    "hs": 100,
+    "body": [
+     "You'll spend some of class lying down. Clothes you can move in, grip socks and a hair tie, and you're set."
+    ],
+    "align": "center",
+    "nofoot": true,
+    "mpos": "right:-430px;top:-330px",
+    "ms": 1200
+   }
+  ]
+ },
+ {
+  "id": "2026-12-19-mid",
+  "story": true,
+  "slides": [
+   {
+    "kind": "text-light",
+    "eyebrow": "First class tip",
+    "h": "Arrive, say hello. <span class='lt'>We'll set you up.</span>",
+    "hs": 100,
+    "body": [
+     "Come in a little early for your first class so we can show you the reformer before it starts."
+    ],
+    "align": "center",
+    "nofoot": true,
+    "mpos": "right:-430px;top:-330px",
+    "ms": 1200
+   }
+  ]
+ },
+ {
+  "id": "2026-12-20-mid",
+  "story": true,
+  "slides": [
+   {
+    "kind": "text-ltan",
+    "eyebrow": "Meet the equipment",
+    "h": "The straps. <span class='lt'>Hands or feet, plus springs.</span>",
+    "hs": 100,
+    "body": [
+     "Loops that connect you to the reformer's springs, for arm and leg work against resistance."
+    ],
+    "align": "center",
+    "nofoot": true,
+    "mpos": "right:-430px;top:-330px",
+    "ms": 1200
+   }
+  ]
+ },
+ {
+  "id": "2026-12-14-pm",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "186",
+    "pos": "50% 40%",
+    "frac": 0.48,
+    "panel": "ltan",
+    "eyebrow": "Class spotlight",
+    "h": "The springboard: <span class='lt'>springs on the wall.</span>",
+    "hs": 92,
+    "body": [
+     "Standing arm and leg work against resistance. A good change from lying down."
+    ],
+    "cta": "Find it on the schedule, link in bio.",
+    "nofoot": true
+   }
+  ]
+ },
+ {
+  "id": "2026-12-15-pm",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "250",
+    "pos": "50% 50%",
+    "frac": 0.48,
+    "panel": "ltan",
+    "eyebrow": "Class spotlight",
+    "h": "Level 2.5 Mastery: <span class='lt'>slow, precise, demanding.</span>",
+    "hs": 92,
+    "body": [
+     "Our most advanced level. Needs Level 2 experience and your instructor's go-ahead."
+    ],
+    "cta": "Find it on the schedule, link in bio.",
+    "nofoot": true
+   }
+  ]
+ },
+ {
+  "id": "2026-12-16-pm",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "20",
+    "pos": "50% 50%",
+    "frac": 0.48,
+    "panel": "ltan",
+    "eyebrow": "Class spotlight",
+    "h": "Reformer Flow: <span class='lt'>contemporary, and always moving.</span>",
+    "hs": 92,
+    "body": [
+     "Reformer-based Pilates with a contemporary flow. Suits anyone who likes a class with momentum."
+    ],
+    "cta": "Find it on the schedule, link in bio.",
+    "nofoot": true
+   }
+  ]
+ },
+ {
+  "id": "2026-12-17-pm",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "83",
+    "pos": "50% 50%",
+    "frac": 0.48,
+    "panel": "ltan",
+    "eyebrow": "Class spotlight",
+    "h": "Level 1 Foundations: <span class='lt'>no experience needed.</span>",
+    "hs": 92,
+    "body": [
+     "Where everyone starts: the equipment, the basics and plenty of options. Suits first-timers and anyone coming back."
+    ],
+    "cta": "Find it on the schedule, link in bio.",
+    "nofoot": true
+   }
+  ]
+ },
+ {
+  "id": "2026-12-18-pm",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "68",
+    "pos": "50% 60%",
+    "frac": 0.48,
+    "panel": "ltan",
+    "eyebrow": "Class spotlight",
+    "h": "Restore: <span class='lt'>myofascial release for a long week.</span>",
+    "hs": 92,
+    "body": [
+     "A slower class on the equipment that works into tight, tired muscles. Suits anyone who sits a lot or trains hard."
+    ],
+    "cta": "Find it on the schedule, link in bio.",
+    "nofoot": true
+   }
+  ]
+ },
+ {
+  "id": "2026-12-19-pm",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "197",
+    "pos": "50% 45%",
+    "frac": 0.48,
+    "panel": "ltan",
+    "eyebrow": "Class spotlight",
+    "h": "Level 1.5 Progression: <span class='lt'>ready for a little more?</span>",
+    "hs": 92,
+    "body": [
+     "More complex movement and stability work. Suits you once Level 1 feels familiar."
+    ],
+    "cta": "Find it on the schedule, link in bio.",
+    "nofoot": true
+   }
+  ]
+ },
+ {
+  "id": "2026-12-20-pm",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "165",
+    "pos": "50% 45%",
+    "frac": 0.48,
+    "panel": "ltan",
+    "eyebrow": "Class spotlight",
+    "h": "The Wunda chair: <span class='lt'>balance, with nowhere to hide.</span>",
+    "hs": 92,
+    "body": [
+     "Small footprint, big challenge: balance, strength and control. Our classes use it alongside the reformer."
+    ],
+    "cta": "Find it on the schedule, link in bio.",
+    "nofoot": true
+   }
+  ]
+ },
+ {
+  "id": "2026-12-16-tt",
+  "story": true,
+  "slides": [
+   {
+    "kind": "split",
+    "photo": "bottom",
+    "img": "1",
+    "pos": "60% 40%",
+    "frac": 0.45,
+    "panel": "blue",
+    "eyebrow": "Teacher Training",
+    "h": "Part of a 500-hour pathway. <span class='lt'>Starting here in January.</span>",
+    "hs": 88,
+    "body": [
+     "Club Pilates' full program is 500 hours and globally recognised. In January, we run the Mat, Reformer, Anatomy and Special Populations modules here.",
+     "Send us a DM or find Teacher Training in our link in bio."
+    ],
+    "pill": "Starts January 2027",
+    "nofoot": true
+   }
+  ]
+ }
+]
