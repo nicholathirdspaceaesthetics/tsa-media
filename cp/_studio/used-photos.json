@@ -46,6 +46,34 @@
     "26"
    ],
    "date": "2026-12-08"
+  },
+  {
+   "what": "Restore reel v2 (awaiting approval)",
+   "source": "Digital Stack > Photography > Equipment > Foam Roller",
+   "photos": [
+    "restore-2.mp4 (video)",
+    "Restore-8.jpg",
+    "Restore-2_(1).jpg",
+    "Restore-6.jpg",
+    "Restore.jpg"
+   ],
+   "date": "2026-12-08"
+  }
+ ],
+ "unused_available": [
+  {
+   "source": "Digital Stack > Photography > Equipment > Foam Roller",
+   "photos": [
+    "Restore-3",
+    "Restore-4",
+    "Restore-5",
+    "Restore-7",
+    "Restore-9",
+    "Restore-10",
+    "Restore-11",
+    "Restore-12"
+   ],
+   "note": "Restore-5 is near-identical to Restore-6; Restore-11 is the same move as the video"
   }
  ]
 }
