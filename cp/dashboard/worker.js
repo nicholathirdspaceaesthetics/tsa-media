@@ -1141,11 +1141,18 @@ function todoCard(){
     await postTodo({action:'add',text:input.value,owner:owner.value,due:due.value,notes:notesIn.value,shared:share.checked,high:hiIn.checked})};
   input.addEventListener('keydown',e=>{if(e.key==='Enter')add()});
   const dueEl=(t,urg)=>{const col=urg===' od'?'color:var(--bad);border-color:var(--bad)':urg===' dt'?'color:var(--warn);border-color:var(--warn)':'';const di=$('input',{type:'date',title:'Change the due date',style:'border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer'});di.value=t.due||'';di.addEventListener('change',()=>postTodo({action:'due',id:t.id,due:di.value}));return $('label',{class:'pill',style:col+';cursor:pointer',title:'Change the due date'},t.due?(urg===' od'?'overdue, was ':'due '):'add a date ',di)};
+  const handBack=(t,notes)=>{
+    const saveNote=async()=>((notes.value||'')!==(t.notes||''))?await postTodo({action:'notes',id:t.id,notes:notes.value}):true;
+    const nd=$('input',{type:'date',title:'Move to a new date',style:'font-size:12px;padding:3px 6px;border-radius:8px;width:auto'});
+    nd.addEventListener('change',async()=>{if(!nd.value)return;if(await saveNote())postTodo({action:'due',id:t.id,due:nd.value})});
+    const btn=to=>$('button',{class:'ghost',style:'padding:3px 10px;font-size:12px',onmousedown:e=>e.preventDefault(),onclick:async()=>{if(await saveNote())postTodo({action:'owner',id:t.id,owner:to,handover:''})}},'Back to '+to);
+    return $('div',{style:'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px'},$('span',{class:'mute',style:'font-size:12px'},'After your note:'),['Anna','Tyson'].filter(o=>o!==t.owner).map(btn),$('span',{class:'mute',style:'font-size:12px'},'or move the date'),nd)};
   const taskEl=t=>{
     const notes=$('textarea',{placeholder:'Add a note (saves when you click away)',maxlength:'1000',rows:'1'});notes.value=t.notes||'';
     const ownSel=$('select',{class:'own pill own o-'+(['Anna','Tyson','Nichola','Simone'].includes(t.owner)?t.owner:'Anyone'),title:'Reassign this task'},['Anna','Tyson','Nichola','Simone','Anyone'].map(o=>$('option',{value:o},'For '+o)));ownSel.value=t.owner;
     ownSel.addEventListener('change',()=>{const to=ownSel.value;if(to===t.owner)return;const h=prompt('Reassign to '+to+'. Add a handover note? (optional)','');if(h===null){ownSel.value=t.owner;return}postTodo({action:'owner',id:t.id,owner:to,handover:h})});
-    notes.addEventListener('change',()=>postTodo({action:'notes',id:t.id,notes:notes.value}));
+    const hb=t.done?null:handBack(t,notes);
+    notes.addEventListener('change',()=>{if(hb&&hb.contains(document.activeElement))return;postTodo({action:'notes',id:t.id,notes:notes.value})});
     const tdy=new Date(Date.now()+10*3600e3).toISOString().slice(0,10),urg=(!t.done&&t.due)?(t.due<tdy?' od':(t.due===tdy?' dt':'')):'';
     return $('div',{class:'todo'+(t.done?' done':'')+urg+(t.high&&!t.done?' hi':'')},
       $('input',{type:'checkbox',title:'Tick when complete',...(t.done?{checked:''}:{}),onchange:()=>postTodo({action:'toggle',id:t.id})}),
@@ -1153,7 +1160,7 @@ function todoCard(){
         $('div',{class:'meta'},t.high&&!t.done?$('span',{class:'pill hi'},'High priority'):null,t.done?ownerPill(t.owner):ownSel,t.recurId?$('span',{class:'pill'},'repeating'):null,t.shared?$('span',{class:'pill',style:'color:var(--t-meet);border-color:var(--t-meet)'},'shared with instructors'):null,(t.done?(t.due?$('span',{class:'pill'},'due '+fmtDay(t.due)):null):dueEl(t,urg)),
           $('span',{class:'pill'},'added '+fmtD(t.created)+(t.createdBy?' by '+t.createdBy:'')),
           t.done?$('span',{class:'pill',style:'color:var(--ok);border-color:var(--ok)'},'completed '+fmtT(t.doneAt)+(t.doneBy?' by '+t.doneBy:'')):null),
-        notes),
+        notes,hb),
       $('div',{class:'acts'},t.done?null:$('button',{class:'ghost',style:t.high?'color:var(--bad);border-color:var(--bad)':'',onclick:()=>postTodo({action:'priority',id:t.id})},t.high?'Not urgent':'Urgent'),$('button',{class:'ghost',onclick:()=>postTodo({action:'share',id:t.id})},t.shared?'Unshare':'Share'),$('button',{class:'ghost',onclick:()=>postTodo({action:'delete',id:t.id})},'Remove')))};
   const tdyC=new Date(Date.now()+10*3600e3).toISOString().slice(0,10);
   const byDue=(a,b)=>((b.high?1:0)-(a.high?1:0))||(a.due||'9999').localeCompare(b.due||'9999')||(a.created-b.created);
