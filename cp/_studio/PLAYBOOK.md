@@ -161,3 +161,9 @@ Club Pilates Sippy Downs has a private, members-only Facebook group. Goal: commu
 - **Where it lives**: the approvals page "Members' Facebook group" section. Data is `GROUP` between `/*GROUP-START*/` and `/*GROUP-END*/` (id `grp-YYYY-MM-DD-slug`, rev, week label, date, time, slot, topic, text, notes). Decisions go in the same `decisions` collection under the grp- id. Group posts are NOT in `POSTS`, so the Social publisher never sends them to Buffer. Never put a group post in Buffer.
 - Record every group post in `group-posts.json` (this folder). Never repeat a topic.
 - **Posting**: Meta removed third-party posting to groups in 2024, so posts go in through Facebook's own group scheduler, in Nichola's Chrome, only when she asks in chat ("schedule the group posts"). Approved posts only, exactly as approved. If a slot has passed, reschedule to the next sensible slot rather than skip. After scheduling, merge `scheduled: "Scheduled in the group, <Ddd D Mon>, <time>"` into that post's decision.
+
+
+## Photos: never reuse (Nichola, 8 Dec 2026)
+- Never use a photo that has already been used in any post, reel, story or email. The studio photo shoot has been used to death.
+- Before choosing a photo, check `_studio/used-photos.json`. After using one, add it there straight away.
+- Source fresh images from the Club Pilates Instagram/Facebook or the Digital Stack asset library, and match them to the topic (a real foam roller for Restore, not a stand-in).
