@@ -503,6 +503,17 @@ async function handleTidy(request, env) {
 }
 
 const GR_KINDS = { partners: ['name', 'what', 'status', 'checked', 'notes'], events: ['name', 'date', 'owner', 'outcome', 'notes'], outreach: ['date', 'owner', 'what', 'leads'], ideas: ['idea', 'owner', 'status'], workshops: ['name', 'date', 'time', 'duration', 'what', 'owner', 'status', 'notes'] };
+// Every workshop gets a Notice board reminder to include it in the newsletter (once per workshop).
+async function wsNewsletterNotice(env, w, who) {
+  if (!w || !w.date || w.nlNoticed) return false;
+  const list = (await getJSON(env, 'mnotices')) || [];
+  const d = new Date(w.date + 'T12:00:00Z').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  list.unshift({ id: crypto.randomUUID(), title: 'Newsletter: add the ' + (w.name || 'workshop') + ' workshop', details: '📰 Add it to the newsletter before it goes out\n📅 ' + d + (w.time ? ', ' + w.time : '') + '\n✏️ It is already in the Newsletter app preview', until: w.date, for: [], by: who || 'Dashboard', at: Date.now() });
+  list.splice(60);
+  await putJSON(env, 'mnotices', list);
+  w.nlNoticed = Date.now();
+  return true;
+}
 async function handleGrassroots(request, env) {
 const body = await request.json().catch(() => ({}));
 const g = (await getJSON(env, 'grassroots')) || {};
@@ -516,6 +527,7 @@ const f = clean(body.fields);
 if (!Object.keys(f).length) return Response.json({ error: 'Add some details first' }, { status: 400 });
 list.unshift({ id: crypto.randomUUID(), at: Date.now(), by: who, ...f });
 list.splice(300);
+if (kind === 'workshops') await wsNewsletterNotice(env, list[0], who);
 } else if (body.action === 'update') {
 const r = list.find((x) => x.id === body.id);
 if (!r) return Response.json({ error: 'Not found' }, { status: 404 });
@@ -548,6 +560,23 @@ list = list.filter((x) => x.id !== body.id);
 } else return Response.json({ error: 'Unknown action' }, { status: 400 });
 await putJSON(env, 'mnotices', list);
 return Response.json({ mnotices: list });
+}
+// Monthly newsletter draft: KV 'newsletter' = { 'YYYY-MM': { intro, items: { key: { off, text } }, extras: [{ id, title, text }], ideas: { id: true }, status, upd, by } }
+async function handleNewsletter(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const who = cleanWho(body);
+  const month = String(body.month || '');
+  if (!/^\d{4}-\d{2}$/.test(month)) return Response.json({ error: 'Unknown month' }, { status: 400 });
+  const all = (await getJSON(env, 'newsletter')) || {};
+  if (body.action === 'save') {
+    const items = {}; for (const [k, v] of Object.entries(body.items || {}).slice(0, 80)) items[String(k).slice(0, 80)] = { off: !!(v && v.off), text: String((v && v.text) || '').slice(0, 800) };
+    const extras = (Array.isArray(body.extras) ? body.extras : []).slice(0, 12).map((x) => ({ id: String(x.id || crypto.randomUUID()).slice(0, 40), title: String(x.title || '').slice(0, 120), text: String(x.text || '').slice(0, 1200) }));
+    const ideas = {}; for (const [k, v] of Object.entries(body.ideas || {}).slice(0, 100)) if (v) ideas[String(k).slice(0, 40)] = true;
+    all[month] = { intro: String(body.intro || '').slice(0, 2000), subject: String(body.subject || '').slice(0, 150), items, extras, ideas, status: body.status === 'ready' ? 'ready' : 'draft', upd: Date.now(), by: who || 'Someone' };
+  } else return Response.json({ error: 'Unknown action' }, { status: 400 });
+  for (const k of Object.keys(all)) if (k < aestDate(Date.now() - 200 * DAY).slice(0, 7)) delete all[k];
+  await putJSON(env, 'newsletter', all);
+  return Response.json({ ok: true, newsletter: all });
 }
 async function handleNlIdeas(request, env) {
   const body = await request.json().catch(() => ({}));
@@ -1412,6 +1441,7 @@ recurring:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 
 history:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
 links:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>'};
 ICO.calendar='<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h2M14 14h2M8 17h2"/></svg>';
+ICO.newsletter='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
 ICO.retention='<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>';
 ICO.approvals=(ICO.links||'').split('<path')[0]+'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>';
 const icoEl=k=>{const s=document.createElement('span');s.className='ic-svg';s.innerHTML=ICO[k]||'';return s};
@@ -1428,6 +1458,7 @@ const APPS=[
 {k:'grassroots',n:'Grassroots',c:'#92400E'},
 {k:'finance',n:'Financials',c:'#1E3A8A'},
 {k:'studio',n:'Studio today',c:'#CA8A04'},
+{k:'newsletter',n:'Newsletter',c:'#0E7490',badge:()=>{const m=(D.newsletter||{})[nlNextMonth()];return m&&m.upd?0:1}},
 {k:'calendar',n:'Month overview',c:'#111827',badge:()=>D.calendar&&D.calendar.items?D.calendar.items.filter(e=>e.status==='todo').length:0},
 {k:'instructors',n:'Instructors',c:'#0369A1',href:'/instructors'},
 {k:'meetings',n:'Meetings',c:'#57534E'},
@@ -1643,6 +1674,62 @@ const r=await fetch('/api/calendar',{method:'POST',headers:{'content-type':'appl
 if(!r.ok){let m='That did not save. Try again.';try{m=(await r.json()).error||m}catch(e){}alert(m);return false}
 const j=await r.json();D.calendar=j.calendar;if(j.grassroots)D.grassroots=j.grassroots;render();return true;
 }
+/* newsletter builder */
+let nlMonth='',nlDraft=null;
+const NL_KINDS={workshop:1,event:1,campaign:1,closed:1,holiday:1};
+function nlNextMonth(){const n=new Date(Date.now()+10*3600e3);const y=n.getUTCFullYear(),m=n.getUTCMonth()+1;return m===12?(y+1)+'-01':y+'-'+(m+1<10?'0':'')+(m+1)}
+function nlThisMonth(){return new Date(Date.now()+10*3600e3).toISOString().slice(0,7)}
+function nlMonthName(ym){return new Date(ym+'-01T12:00:00Z').toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'UTC'})}
+function nlItems(ym){const its=((D.calendar&&D.calendar.items)||[]).filter(e=>NL_KINDS[e.kind]&&(e.date.slice(0,7)===ym||((e.end||e.date).slice(0,7)>=ym&&e.date.slice(0,7)<ym)));return its}
+function nlLoad(ym){const saved=(D.newsletter||{})[ym];nlDraft=saved?JSON.parse(JSON.stringify(saved)):{intro:'',subject:'',items:{},extras:[],ideas:{},status:'draft'};nlDraft.items=nlDraft.items||{};nlDraft.extras=nlDraft.extras||[];nlDraft.ideas=nlDraft.ideas||{};nlMonth=ym}
+function nlFmt(ds){return new Date(ds+'T12:00:00Z').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})}
+function nlText(e){const it=nlDraft.items[e.key];return it&&it.text?it.text:(e.note||'').replace(/Status: [A-Za-z]+/,'').replace(/Runs for [^.]+[.] ?/,'').trim()}
+function nlPreview(){const ym=nlMonth,items=nlItems(ym).filter(e=>!(nlDraft.items[e.key]&&nlDraft.items[e.key].off));
+const H=(t)=>$('div',{style:'font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#4A78B5;margin:22px 0 10px'},t);
+const box=$('div',{style:'max-width:600px;margin:0 auto;background:#F4EFE8;color:#1E2A35;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.08)'});
+box.append($('div',{style:'background:#5C8CC9;color:#fff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px'},$('b',{style:'letter-spacing:.12em;font-size:13px'},'CLUB PILATES'),$('span',{style:'font-size:12px;letter-spacing:.14em;text-transform:uppercase'},'Sippy Downs')));
+const body=$('div',{style:'padding:20px 22px 24px'});
+body.append($('div',{style:'font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#4A78B5'},nlMonthName(ym)+' newsletter'),$('div',{style:'font-size:28px;font-weight:700;line-height:1.1;margin-top:8px'},nlDraft.subject||('What’s on in '+nlMonthName(ym).split(' ')[0])));
+body.append($('div',{style:'font-size:15px;line-height:1.55;margin-top:12px;white-space:pre-wrap;'+(nlDraft.intro?'':'color:#9AA3AA;font-style:italic')},nlDraft.intro||'Your hello note goes here. Write it on the left.'));
+const dated=items.slice().sort((a,b)=>a.date.localeCompare(b.date));
+if(dated.length){body.append(H('Dates for your diary'));dated.forEach(e=>{const k=CAL_KIND[e.kind]||CAL_KIND.event;body.append($('div',{style:'display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #DDD3C6'},$('div',{style:'flex:none;width:92px;font-weight:700;font-size:13px;color:color-mix(in srgb,'+k[1]+' 75%,#000)'},nlFmt(e.date)),$('div',{style:'flex:1;min-width:0'},$('div',{style:'font-weight:600;font-size:14.5px'},e.title),e.time?$('div',{style:'font-size:12.5px;color:#56676E'},e.time+(e.duration?' · '+calLen(e.duration):'')):null)))})}
+const ws=items.filter(e=>e.kind==='workshop');
+if(ws.length){body.append(H('Workshops'));ws.forEach(e=>body.append($('div',{style:'background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:8px;border-left:5px solid #F97316'},$('div',{style:'font-weight:700;font-size:17px'},e.title),$('div',{style:'font-size:13px;color:#56676E;margin-top:2px'},nlFmt(e.date)+(e.time?', '+e.time:'')+(e.duration?' · '+calLen(e.duration):'')),nlText(e)?$('div',{style:'font-size:14px;line-height:1.5;margin-top:6px'},nlText(e)):null)))}
+const offers=items.filter(e=>e.kind==='campaign');
+if(offers.length){body.append(H('Offers'));offers.forEach(e=>body.append($('div',{style:'background:#FDE7F1;border-radius:12px;padding:14px 16px;margin-bottom:8px'},$('div',{style:'font-weight:700;font-size:16px'},e.title),nlText(e)?$('div',{style:'font-size:14px;line-height:1.5;margin-top:4px'},nlText(e)):null)))}
+const ev=items.filter(e=>e.kind==='event');
+if(ev.length){body.append(H('Events'));ev.forEach(e=>body.append($('div',{style:'background:#E3F4E8;border-radius:12px;padding:14px 16px;margin-bottom:8px'},$('div',{style:'font-weight:700;font-size:16px'},e.title),$('div',{style:'font-size:13px;color:#56676E'},nlFmt(e.date)+(e.time?', '+e.time:'')),nlText(e)?$('div',{style:'font-size:14px;line-height:1.5;margin-top:4px'},nlText(e)):null)))}
+const hrs=items.filter(e=>e.kind==='closed'||e.kind==='holiday');
+if(hrs.length){body.append(H('Studio hours'));body.append($('div',{style:'background:#fff;border-radius:12px;padding:12px 16px'},hrs.map(e=>$('div',{style:'font-size:14px;padding:3px 0'},$('b',{},nlFmt(e.date)+': '),e.kind==='closed'?'Studio closed':e.title))))}
+nlDraft.extras.forEach(x=>{if(!x.title&&!x.text)return;body.append(H(x.title||'More news'));body.append($('div',{style:'font-size:14.5px;line-height:1.55;white-space:pre-wrap'},x.text))});
+const ideas=(D.nlideas||[]).filter(x=>nlDraft.ideas[x.id]);
+if(ideas.length){body.append(H('From the studio'));ideas.forEach(x=>body.append($('div',{style:'font-size:14.5px;line-height:1.5;padding:4px 0'},'• '+x.text)))}
+body.append($('div',{style:'margin-top:22px;background:#1E2A35;color:#fff;border-radius:14px;padding:16px 18px;font-size:14px'},$('b',{style:'font-size:17px;display:block'},'See you in the studio'),'Book in the Club Pilates app or ask at reception.'));
+box.append(body);return box}
+function nlView(){
+if(!nlDraft||!nlMonth)nlLoad(nlNextMonth());
+const pv=$('div',{});const upd=()=>pv.replaceChildren(nlPreview());upd();
+const lab=(t)=>$('div',{style:'font-size:12px;font-weight:600;color:var(--mute);margin:14px 0 4px;text-transform:uppercase;letter-spacing:.06em'},t);
+const ms=$('select',{},[nlThisMonth(),nlNextMonth()].filter((v,i,a)=>a.indexOf(v)===i).map(m=>$('option',{value:m},nlMonthName(m))));ms.value=nlMonth;ms.addEventListener('change',()=>{nlLoad(ms.value);render()});
+const sj=$('input',{type:'text',placeholder:'Headline, e.g. What’s on in January',value:nlDraft.subject||'',style:'width:100%'});sj.addEventListener('input',()=>{nlDraft.subject=sj.value;upd()});
+const it=$('textarea',{rows:'5',placeholder:'Your hello note for the month',style:'width:100%'});it.value=nlDraft.intro||'';it.addEventListener('input',()=>{nlDraft.intro=it.value;upd()});
+const items=nlItems(nlMonth).sort((a,b)=>a.date.localeCompare(b.date));
+const rows=items.map(e=>{const k=CAL_KIND[e.kind]||CAL_KIND.event;const st=nlDraft.items[e.key]||{};const cb=$('input',{type:'checkbox'});cb.checked=!st.off;
+const ta=$('textarea',{rows:'2',placeholder:'Words for the newsletter (optional)',style:'width:100%;margin-top:4px'});ta.value=st.text||'';
+const save=()=>{nlDraft.items[e.key]={off:!cb.checked,text:ta.value};upd()};cb.addEventListener('change',save);ta.addEventListener('input',save);
+return $('div',{style:'border-left:5px solid '+k[1]+';background:color-mix(in srgb,'+k[1]+' 10%,var(--card));border-radius:8px;padding:8px 10px;margin-bottom:6px'},$('label',{style:'display:flex;gap:8px;align-items:center;font-weight:600'},cb,$('span',{},nlFmt(e.date)+': '+e.title),$('span',{style:'font-size:11px;font-weight:600;color:color-mix(in srgb,'+k[1]+' 75%,#000)'},k[0])),ta)});
+const ideaRows=(D.nlideas||[]).map(x=>{const cb=$('input',{type:'checkbox'});cb.checked=!!nlDraft.ideas[x.id];cb.addEventListener('change',()=>{if(cb.checked)nlDraft.ideas[x.id]=true;else delete nlDraft.ideas[x.id];upd()});return $('label',{style:'display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:3px 0'},cb,$('span',{},x.text))});
+const exBox=$('div',{});const drawEx=()=>exBox.replaceChildren(...nlDraft.extras.map((x,i)=>{const t=$('input',{type:'text',placeholder:'Section heading',value:x.title||'',style:'width:100%'}),b=$('textarea',{rows:'3',placeholder:'Section text',style:'width:100%;margin-top:4px'});b.value=x.text||'';t.addEventListener('input',()=>{x.title=t.value;upd()});b.addEventListener('input',()=>{x.text=b.value;upd()});
+return $('div',{style:'border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:6px'},t,b,$('button',{class:'ghost',style:'padding:3px 10px;font-size:12px;margin-top:4px',onclick:()=>{nlDraft.extras.splice(i,1);drawEx();upd()}},'Remove section'))}));drawEx();
+const sts=$('select',{},$('option',{value:'draft'},'Draft: still working on it'),$('option',{value:'ready'},'Ready: Claude builds the email for approval'));sts.value=nlDraft.status||'draft';sts.addEventListener('change',()=>{nlDraft.status=sts.value});
+const saved=(D.newsletter||{})[nlMonth];
+const saveBtn=$('button',{style:'padding:8px 16px',onclick:async()=>{const r=await fetch('/api/newsletter',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({who:getWho(),action:'save',month:nlMonth},nlDraft))});const j=await r.json().catch(()=>({}));if(!r.ok){alert(j.error||'That did not save');return}D.newsletter=j.newsletter;nlLoad(nlMonth);render()}},'Save newsletter');
+const ed=$('div',{style:'min-width:0'},lab('Which month'),ms,lab('Headline'),sj,lab('Hello note'),it,lab('What goes in (from the Month overview)'),rows.length?rows:$('div',{class:'mute'},'Nothing on the Month overview for '+nlMonthName(nlMonth)+' yet. Add workshops, events, offers and closures there and they appear here.'),
+lab('Newsletter ideas from the team'),ideaRows.length?ideaRows:$('div',{class:'mute',style:'font-size:13px'},'No ideas yet. The team can drop them in Staff to-do.'),
+lab('Extra sections'),exBox,$('button',{class:'ghost',style:'padding:4px 12px;font-size:13px',onclick:()=>{nlDraft.extras.push({id:String(Date.now()),title:'',text:''});drawEx()}},'+ Add a section'),
+lab('Status'),sts,$('div',{style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px'},saveBtn,$('span',{class:'mute',style:'font-size:12px'},saved?'Last saved '+fmtD(saved.upd)+(saved.by?' by '+saved.by:''):'Not saved yet')));
+return [$('div',{class:'card wide'},$('h2',{},nlMonthName(nlMonth)+' newsletter'),$('div',{class:'mute',style:'font-size:13px'},'Built automatically from the Month overview and the team’s newsletter ideas. Change anything on the left and the preview updates. Save as you go, so it is ready well before the end of the month.'),
+$('div',{style:'display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-top:10px;align-items:start'},ed,$('div',{style:'min-width:0;position:sticky;top:10px'},lab('Preview'),pv)))]}
 async function postGR(b){
 if(!getWho()){alert('Choose your name first (on the Staff to-do or Notice board)');return false}
 const r=await fetch('/api/grassroots',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({who:getWho()},b))});
@@ -1750,7 +1837,7 @@ const m=v=>typeof v==='number'?(v<0?'-$':'$')+Math.abs(v).toLocaleString('en-AU'
 const R=[['Income',f.income],['Expenses',f.expenses],['Net profit',f.net],['Cash in the bank',f.cash],['Bills owing',f.payables],['Owed to us',f.receivables]].filter(r=>r[1]!=null);
 return $('div',{class:'card wide t-tasks'},$('h2',{},'Financials'+(f.period?' · '+f.period:'')),R.map(([k,v])=>$('div',{class:'row'},$('span',{},k),$('span',{style:'font-weight:600'+(k==='Net profit'&&v<0?';color:var(--bad)':'')},m(v)))),src('Xero',f.at));
 }
-const SECT={calendar:'Month overview',retention:'Member retention',members:'Members',todo:'Staff to-do',checklists:'Checklists',sales:'Sales',marketing:'Marketing',grassroots:'Grassroots',finance:'Financials',studio:'Studio today',links:'Useful links',history:'To-do history',meetings:'Meetings',recurring:'Recurring tasks'};
+const SECT={newsletter:'Newsletter',calendar:'Month overview',retention:'Member retention',members:'Members',todo:'Staff to-do',checklists:'Checklists',sales:'Sales',marketing:'Marketing',grassroots:'Grassroots',finance:'Financials',studio:'Studio today',links:'Useful links',history:'To-do history',meetings:'Meetings',recurring:'Recurring tasks'};
 function render(){
 const main=document.getElementById('main'),h=location.hash.slice(1),d=D;
 const k=SECT[h]?h:'';
@@ -1759,6 +1846,7 @@ document.body.classList.toggle('home',!k);
 if(!k){main.classList.remove('sec');main.style.removeProperty('--sec');main.replaceChildren(...[appsCard(),glanceCard(),mNoticesCard()].filter(Boolean));return}
 const B=backBar(SECT[k]);const ap=APPS.find(a=>a.k===k);main.classList.add('sec');main.style.setProperty('--sec',ap?ap.c:'var(--accent)');
 const V={
+newsletter:()=>nlView(),
 calendar:()=>[calCard(d.calendar,true,postCal)],
 members:()=>[memberListCard(),membersCard(d.summary),movementCard(d.summary)],
 todo:()=>[nlCard(),todoCard()],
@@ -3525,6 +3613,7 @@ async function handleCalendar(request, env) {
     if (body.action === 'approve') {
       const aud = WS_AUD[body.audience] ? body.audience : 'members';
       w.status = 'Approved'; w.approvedBy = who; w.approvedAt = Date.now();
+      await wsNewsletterNotice(env, w, who);
       w.email = { audience: aud, status: 'requested', at: Date.now(), by: who };
       const todos = (await getJSON(env, 'todos')) || [];
       if (!todos.some((t) => t.wsEmail === w.id && !t.done)) todos.unshift({ id: crypto.randomUUID(), text: 'Workshop email: ' + (w.name || 'workshop') + ' on ' + w.date + ' to ' + WS_AUD[aud] + '. Claude builds it, Nichola approves the preview', owner: 'Nichola', due: aestDate(Date.now() + 2 * DAY), notes: 'Created when the workshop was approved on the Month overview.', done: false, created: Date.now(), createdBy: who, doneAt: null, doneBy: '', shared: false, high: false, wsEmail: w.id });
@@ -3588,7 +3677,7 @@ export default {
       const [memberlist, grassroots, mnotices, finance] = await Promise.all(['memberlist', 'grassroots', 'mnotices', 'finance'].map((k) => getJSON(env, k)));
 const gr = grassroots || {}; if (!Array.isArray(gr.workshops)) gr.workshops = DEFAULT_WORKSHOPS;
       const loyalty = await loyaltyView(env, memberlist).catch(() => null);
-return Response.json({ calendar: await calendarView(env).catch(() => null), nlideas: (await getJSON(env, 'nlideas')) || [], loyalty, memberlist, grassroots: gr, mnotices: Array.isArray(mnotices) ? mnotices : [], finance, summary, classes, todos: todos || [], todolog: todolog || [], laze: laze || null, meetings: Array.isArray(meetings) ? meetings : [], recurring: Array.isArray(recurring) ? recurring : [], checklist: await loadChecklist(env), checks: checks || {}, links: Array.isArray(links) ? links : DEFAULT_LINKS, meta: meta || {}, job: job ? { phase: job.phase, page: job.page, idx: job.idx, total: job.cands ? job.cands.length : 0, errors: job.errors || 0 } : null }, { headers: { 'cache-control': 'no-store' } });
+return Response.json({ calendar: await calendarView(env).catch(() => null), newsletter: (await getJSON(env, 'newsletter')) || {}, nlideas: (await getJSON(env, 'nlideas')) || [], loyalty, memberlist, grassroots: gr, mnotices: Array.isArray(mnotices) ? mnotices : [], finance, summary, classes, todos: todos || [], todolog: todolog || [], laze: laze || null, meetings: Array.isArray(meetings) ? meetings : [], recurring: Array.isArray(recurring) ? recurring : [], checklist: await loadChecklist(env), checks: checks || {}, links: Array.isArray(links) ? links : DEFAULT_LINKS, meta: meta || {}, job: job ? { phase: job.phase, page: job.page, idx: job.idx, total: job.cands ? job.cands.length : 0, errors: job.errors || 0 } : null }, { headers: { 'cache-control': 'no-store' } });
     }
     if (url.pathname === '/api/tidy' && request.method === 'POST') return handleTidy(request, env)
     if (url.pathname === '/api/todos' && request.method === 'POST') return handleTodos(request, env);
@@ -3597,6 +3686,7 @@ if (url.pathname === '/api/grassroots' && request.method === 'POST') return hand
 if (url.pathname === '/api/loyalty' && request.method === 'POST') return handleLoyalty(request, env);
 if (url.pathname === '/api/mnotices' && request.method === 'POST') return handleMNotices(request, env);
 if (url.pathname === '/api/calendar' && request.method === 'POST') return handleCalendar(request, env);
+if (url.pathname === '/api/newsletter' && request.method === 'POST') return handleNewsletter(request, env);
 if (url.pathname === '/api/wspreview' && request.method === 'POST') return handleWsPreview(request, env, url);
 if (url.pathname === '/api/wsimg' && request.method === 'GET') { const b = await env.STUDIO.get('wsimg:' + (url.searchParams.get('id') || ''), 'arrayBuffer'); return b ? new Response(b, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=60' } }) : new Response('Not found', { status: 404 }); }
     if (url.pathname === '/api/links' && request.method === 'POST') return handleLinks(request, env);

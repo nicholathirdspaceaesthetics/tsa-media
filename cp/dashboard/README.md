@@ -8,5 +8,5 @@ Rules:
 - Straight after every deploy, the live code is pulled back from Cloudflare and saved here, in the same session, so this copy always matches what the team sees (Nichola's standing instruction, 3 Dec 2026).
 - Secrets (CR_API_KEY, DASH_PASSCODE, CHAT_SECRET, INTAKE_KEY) live in Cloudflare only, never in this file.
 
-Last synced with live: 9 Dec 2026 (instructors page redesigned: iPhone-style app icons, colour per section, big Notice board and Coming up next 30 days cards on the home screen).
-SHA-256 of worker.js at that sync: ea490662e1d32e981619ac247b526b9e4906a6e6ec1626d1ee01557ecc10f011
+Last synced with live: 9 Dec 2026 (Newsletter app: monthly draft built from the Month overview and newsletter ideas with live preview, KV 'newsletter', route /api/newsletter; every new or approved workshop posts a newsletter reminder on the Notice board).
+SHA-256 of worker.js at that sync: 1a46d6ba94aa7592cc9c475feec233fe88f73794e54b2224a26199e01d5dcf59
