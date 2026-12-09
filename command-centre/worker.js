@@ -349,7 +349,7 @@ async function studioEventsICS(env) {
   const isD = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
   for (const [d, t] of QLD_HOLIDAYS) items.push({ key: 'h:' + d, date: d, title: 'Public holiday: ' + t });
   for (const e of C.events || []) items.push({ key: 'c:' + e.id, date: e.date, end: e.end, time: e.time, title: e.title, status: e.status, note: e.note, kind: e.kind });
-  for (const w of Array.isArray(gr.workshops) ? gr.workshops : []) if (isD(w.date)) items.push({ key: 'w:' + w.id, date: w.date, time: w.time, title: 'Workshop: ' + (w.name || ''), status: /confirm|booked|ready|scheduled|live/i.test(w.status || '') ? 'ready' : 'todo', note: w.what });
+  for (const w of Array.isArray(gr.workshops) ? gr.workshops : []) if (isD(w.date)) items.push({ key: 'w:' + w.id, date: w.date, time: w.time, dur: parseInt(w.duration, 10) || 0, title: 'Workshop: ' + (w.name || ''), status: (w.email ? ['scheduled', 'sent'].includes(w.email.status) : (/done/i.test(w.status || '') || (!/approved/i.test(w.status || '') && /confirm|booked|ready|scheduled|live/i.test(w.status || '')))) ? 'ready' : 'todo', note: w.what });
   for (const g of Array.isArray(gr.events) ? gr.events : []) if (isD(g.date)) items.push({ key: 'g:' + g.id, date: g.date, title: g.name || 'Grassroots event', note: g.notes });
   for (const e of Array.isArray(iev0) ? iev0 : []) if (isD(e.date)) items.push({ key: 'i:' + e.id, date: e.date, time: e.time, title: e.title, note: e.details });
   const pad = (n) => String(n).padStart(2, '0');
@@ -368,7 +368,7 @@ async function studioEventsICS(env) {
     const next = new Date(end + 'T00:00:00Z'); next.setUTCDate(next.getUTCDate() + 1);
     lines.push('BEGIN:VEVENT', 'UID:' + it.key.replace(/[^A-Za-z0-9:-]/g, '') + '@cps-month', 'DTSTAMP:' + stamp,
       m != null ? 'DTSTART:' + utc(it.date, m) : 'DTSTART;VALUE=DATE:' + ymd(it.date),
-      m != null ? 'DTEND:' + utc(it.date, m + 60) : 'DTEND;VALUE=DATE:' + next.toISOString().slice(0, 10).replace(/-/g, ''),
+      m != null ? 'DTEND:' + utc(it.date, m + (it.dur || 60)) : 'DTEND;VALUE=DATE:' + next.toISOString().slice(0, 10).replace(/-/g, ''),
       'SUMMARY:' + esc(title), 'DESCRIPTION:' + esc((st === 'todo' ? 'Work needed. ' : st === 'ready' ? 'Scheduled and ready. ' : '') + (it.note || '')), 'LOCATION:Club Pilates Sippy Downs', 'END:VEVENT');
   }
   lines.push('END:VCALENDAR');

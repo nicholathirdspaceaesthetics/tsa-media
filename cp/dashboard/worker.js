@@ -502,7 +502,7 @@ async function handleTidy(request, env) {
   }
 }
 
-const GR_KINDS = { partners: ['name', 'what', 'status', 'checked', 'notes'], events: ['name', 'date', 'owner', 'outcome', 'notes'], outreach: ['date', 'owner', 'what', 'leads'], ideas: ['idea', 'owner', 'status'], workshops: ['name', 'date', 'time', 'what', 'owner', 'status', 'notes'] };
+const GR_KINDS = { partners: ['name', 'what', 'status', 'checked', 'notes'], events: ['name', 'date', 'owner', 'outcome', 'notes'], outreach: ['date', 'owner', 'what', 'leads'], ideas: ['idea', 'owner', 'status'], workshops: ['name', 'date', 'time', 'duration', 'what', 'owner', 'status', 'notes'] };
 async function handleGrassroots(request, env) {
 const body = await request.json().catch(() => ({}));
 const g = (await getJSON(env, 'grassroots')) || {};
@@ -1541,7 +1541,7 @@ partners:{title:'🤝 Local partners',main:'name',fields:[['name','Business','te
 events:{title:'🎪 Community events',main:'name',fields:[['name','Event','text'],['date','Date','date'],['owner','Who','select',OWN_NAMES],['outcome','Leads or outcome','text'],['notes','Notes','text']]},
 outreach:{title:'📍 Outreach log',main:'what',fields:[['date','Date','date'],['owner','Who','select',OWN_NAMES],['what','What we did','text'],['leads','Leads','number']]},
 ideas:{title:'💡 Ideas board',main:'idea',fields:[['idea','Idea','text'],['owner','Who','select',OWN_NAMES],['status','Status','select',['Idea','Trying','Done','Parked']]]},
-workshops:{title:'📅 Workshop calendar (12 months)',main:'name',fields:[['name','Workshop','text'],['date','Date','date'],['time','Time','text'],['what','What it covers','text'],['owner','Who','select',OWN_NAMES],['status','Status','select',['Proposed','Approved','Confirmed','Done','Moved']],['notes','Notes','text']]}};
+workshops:{title:'📅 Workshop calendar (12 months)',main:'name',fields:[['name','Workshop','text'],['date','Date','date'],['time','Time','text'],['duration','How long (minutes)','text'],['what','What it covers','text'],['owner','Who','select',OWN_NAMES],['status','Status','select',['Proposed','Approved','Confirmed','Done','Moved']],['notes','Notes','text']]}};
 /* month calendar */
 let calSel=null;
 function calStyle(){if(document.getElementById('calcss'))return;const s=document.createElement('style');s.id='calcss';s.textContent=[
@@ -1569,8 +1569,9 @@ function calStyle(){if(document.getElementById('calcss'))return;const s=document
 '.cal-list{display:none}.cal-li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.cal-li .dt{min-width:86px;color:var(--mute);font-size:12px}.cal-li .cal-bar{flex:0 0 4px;width:4px;height:auto;align-self:stretch;border-radius:2px;margin:0}.cal-li .tx{flex:1;min-width:0}.cal-li .tx b{font-weight:500}.cal-mo{font-weight:600;font-size:14px;margin:12px 0 2px}',
 '@media (max-width:640px){.cal-wrap{display:none}.cal-list{display:block}}'].join('');document.head.append(s)}
 const calMov=e=>/^[cwi]:/.test(e.key);
+const calLen=d=>{const n=parseInt(d,10);if(!n)return '';const h=Math.floor(n/60),m=n%60;return (h?h+(h===1?' hr':' hrs'):'')+(h&&m?' ':'')+(m?m+' min':'')};
 const CAL_WSE={requested:'Claude is building the email',preview:'Email preview ready for your approval',changes:'Changes requested, Claude is updating the email',approved:'Email approved, Claude is scheduling it',scheduled:'Email scheduled in Digital Stack',sent:'Email sent'};
-const CAL_AUD={members:'Active members',prospects:'Prospects',both:'Members and prospects'};
+const CAL_AUD={members:'Active members',prospects:'Prospects',former:'Former members',everyone:'Everyone',both:'Members and prospects'};
 const CAL_KIND={holiday:['Public holiday','#B0701F'],closed:['Studio closed','#A33A2E'],event:['Event','#5C8CC9'],workshop:['Workshop','#3E8A87'],campaign:['Campaign','#8C6BB1'],email:['Email','#4A78B5'],social:['Social post','#4F9FB0'],reminder:['Reminder','#7C93AD']};
 function calCard(cal,edit,post){
 calStyle();
@@ -1603,12 +1604,15 @@ if(calSel){const e=calSel;const k=CAL_KIND[e.kind]||CAL_KIND.event;
 const btn=(lab,st)=>$('button',{class:e.status===st?'':'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{post({action:'mark',key:e.key,status:st});calSel=null}},lab);
 card.append($('div',{class:'cal-sel'},$('div',{style:'font-weight:600'},e.title),$('div',{class:'mute',style:'font-size:13px'},k[0]+' · '+e.date+(e.end&&e.end!==e.date?' to '+e.end:'')+(e.time?' · '+e.time:'')+(e.src?' · from '+e.src:'')),e.note?$('div',{style:'font-size:13px'},e.note):null,
 $('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},btn('✓ Ready','ready'),btn('✗ Work needed','todo'),btn('No mark','none'),e.key.indexOf('c:')===0?$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(confirm('Remove this from the calendar?')){post({action:'remove',id:e.key.slice(2)});calSel=null}}},'Remove'):null),
-calMov(e)?(()=>{const mv=$('input',{type:'date',value:e.date});return $('div',{style:'display:flex;gap:6px;align-items:center;flex-wrap:wrap'},$('span',{class:'mute',style:'font-size:13px'},'Move to'),mv,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(mv.value&&mv.value!==e.date){calSel=null;post({action:'move',key:e.key,date:mv.value})}}},'Move'),$('span',{class:'mute',style:'font-size:12px'},'or drag it to another day'))})():null))}
+calMov(e)?(()=>{const mv=$('input',{type:'date',value:e.date});return $('div',{style:'display:flex;gap:6px;align-items:center;flex-wrap:wrap'},$('span',{class:'mute',style:'font-size:13px'},'Move to'),mv,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(mv.value&&mv.value!==e.date){calSel=null;post({action:'move',key:e.key,date:mv.value})}}},'Move'),$('span',{class:'mute',style:'font-size:12px'},'or drag it to another day'))})():null,
+e.wid?(()=>{const tI=$('input',{type:'text',value:e.time||'',placeholder:'e.g. 12:00pm',style:'width:110px'}),dS=$('select',{},$('option',{value:''},'How long?'),[30,45,60,75,90,120,150,180].map(n=>$('option',{value:String(n)},calLen(n))));dS.value=String(e.duration||'');if(e.duration&&!dS.value){dS.append($('option',{value:String(e.duration)},calLen(e.duration)));dS.value=String(e.duration)}return $('div',{style:'display:flex;gap:6px;align-items:center;flex-wrap:wrap'},$('span',{class:'mute',style:'font-size:13px'},'Time and length'),tI,dS,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{calSel=null;post({action:'wsedit',id:e.wid,time:tI.value,duration:dS.value})}},'Save'))})():null))}
 const WS=(typeof D!=='undefined'&&D&&D.grassroots&&Array.isArray(D.grassroots.workshops))?D.grassroots.workshops.filter(w=>w.date&&w.date>=today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4):[];
 if(WS.length){const fmtW=ds=>new Date(ds+'T00:00:00Z').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
 card.append($('div',{class:'cal-ws',id:'ws-approvals'},$('h2',{},'Workshop approvals'),$('div',{class:'mute',style:'font-size:13px;margin-bottom:4px'},'Drag a workshop to another day on the calendar to move it. Approve it here and Claude builds the email advertising it, for you to approve before it goes out.'),
 WS.map(w=>{const ap=/approved|confirm/i.test(w.status||'')&&w.email;const em=w.email;
-const head=$('div',{class:'nm'},$('div',{style:'font-weight:600'},w.name||'Workshop'),$('div',{class:'mute',style:'font-size:13px'},fmtW(w.date)+(w.time?' · '+w.time:'')+(w.what?' · '+w.what:'')),
+const head=$('div',{class:'nm'},$('div',{style:'font-weight:600'},w.name||'Workshop'),$('div',{class:'mute',style:'font-size:13px'},fmtW(w.date)+(w.time?' · '+w.time:'')+(w.duration?' · '+calLen(w.duration):'')+(w.what?' · '+w.what:'')),
+(()=>{const tI=$('input',{type:'text',value:w.time||'',placeholder:'e.g. 12:00pm',style:'width:110px'}),dS=$('select',{},$('option',{value:''},'How long?'),[30,45,60,75,90,120,150,180].map(n=>$('option',{value:String(n)},calLen(n))));dS.value=String(w.duration||'');if(w.duration&&!dS.value){dS.append($('option',{value:String(w.duration)},calLen(w.duration)));dS.value=String(w.duration)}
+return $('details',{style:'font-size:12px;margin-top:4px'},$('summary',{class:'mute'},'Change time or length'),$('div',{style:'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px'},tI,dS,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>post({action:'wsedit',id:w.id,time:tI.value,duration:dS.value})},'Save')))})(),
 ap?$('div',{style:'font-size:13px;margin-top:2px'},$('b',{class:em.status==='scheduled'||em.status==='sent'?'cal-ok':'cal-no',style:'position:static;font-size:12px;margin-right:4px'},em.status==='scheduled'||em.status==='sent'?'✓':'✗'),'Approved'+(w.approvedBy?' by '+w.approvedBy:'')+'. '+(CAL_AUD[em.audience]||em.audience)+': '+(CAL_WSE[em.status]||em.status)+(em.sendAt?' ('+em.sendAt+')':'')+(em.note?'. '+em.note:'')):null);
 if(ap&&em.status==='preview'){const nt=$('input',{type:'text',placeholder:'What should change?'});
 return $('div',{class:'cal-wsr',style:'align-items:flex-start'},$('div',{class:'nm'},head,em.subject?$('div',{style:'font-size:13px;margin-top:6px'},'Subject: '+em.subject):null,
@@ -1618,7 +1622,7 @@ if(ap){const up=$('input',{type:'file',accept:'image/jpeg',id:'wsup-'+w.id,style
 up.addEventListener('change',async()=>{const fl=up.files&&up.files[0];if(!fl)return;const r=await fetch('/api/wspreview?id='+encodeURIComponent(w.id)+'&subject='+encodeURIComponent(sj.value)+'&sendAt='+encodeURIComponent(sa.value),{method:'POST',headers:{'content-type':'image/jpeg'},body:fl});const j=await r.json().catch(()=>({}));if(!r.ok){alert(j.error||'Upload failed');return}D.calendar=j.calendar;D.grassroots=j.grassroots;render()});
 const box=['requested','changes'].includes(em.status)?$('details',{style:'font-size:12px'},$('summary',{class:'mute'},'Attach the email preview'),$('div',{style:'display:grid;gap:6px;margin-top:6px'},sj,sa,up)):null;
 return $('div',{class:'cal-wsr'},head,$('div',{class:'ac',style:'flex-direction:column;align-items:flex-end'},em.changes&&em.status==='changes'?$('div',{class:'mute',style:'font-size:12px;max-width:260px'},'Asked for: '+em.changes):null,box,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(confirm('Undo the approval for '+(w.name||'this workshop')+'?'))post({action:'unapprove',id:w.id})}},'Undo approval')))}
-const au=$('select',{},$('option',{value:'members'},'Email active members'),$('option',{value:'prospects'},'Email prospects'),$('option',{value:'both'},'Email both'));
+const au=$('select',{'aria-label':'Who the email goes to'},$('option',{value:'members'},'Email active members'),$('option',{value:'prospects'},'Email prospects'),$('option',{value:'former'},'Email former members'),$('option',{value:'everyone'},'Email everyone'));
 return $('div',{class:'cal-wsr'},head,$('div',{class:'ac'},au,$('button',{style:'padding:6px 12px;font-size:13px',onclick:()=>post({action:'approve',id:w.id,audience:au.value})},'Approve and create email')))})))}
 const f=(type,ph)=>$('input',{type:type,placeholder:ph||''});
 const d1=f('date'),d2=f('date'),ti=f('text','What is it?'),tm=f('text','Time (optional)'),no=f('text','Note (optional)');
@@ -2546,8 +2550,9 @@ function calStyle(){if(document.getElementById('calcss'))return;const s=document
 '.cal-list{display:none}.cal-li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.cal-li .dt{min-width:86px;color:var(--mute);font-size:12px}.cal-li .cal-bar{flex:0 0 4px;width:4px;height:auto;align-self:stretch;border-radius:2px;margin:0}.cal-li .tx{flex:1;min-width:0}.cal-li .tx b{font-weight:500}.cal-mo{font-weight:600;font-size:14px;margin:12px 0 2px}',
 '@media (max-width:640px){.cal-wrap{display:none}.cal-list{display:block}}'].join('');document.head.append(s)}
 const calMov=e=>/^[cwi]:/.test(e.key);
+const calLen=d=>{const n=parseInt(d,10);if(!n)return '';const h=Math.floor(n/60),m=n%60;return (h?h+(h===1?' hr':' hrs'):'')+(h&&m?' ':'')+(m?m+' min':'')};
 const CAL_WSE={requested:'Claude is building the email',preview:'Email preview ready for your approval',changes:'Changes requested, Claude is updating the email',approved:'Email approved, Claude is scheduling it',scheduled:'Email scheduled in Digital Stack',sent:'Email sent'};
-const CAL_AUD={members:'Active members',prospects:'Prospects',both:'Members and prospects'};
+const CAL_AUD={members:'Active members',prospects:'Prospects',former:'Former members',everyone:'Everyone',both:'Members and prospects'};
 const CAL_KIND={holiday:['Public holiday','#B0701F'],closed:['Studio closed','#A33A2E'],event:['Event','#5C8CC9'],workshop:['Workshop','#3E8A87'],campaign:['Campaign','#8C6BB1'],email:['Email','#4A78B5'],social:['Social post','#4F9FB0'],reminder:['Reminder','#7C93AD']};
 function calCard(cal,edit,post){
 calStyle();
@@ -2580,12 +2585,15 @@ if(calSel){const e=calSel;const k=CAL_KIND[e.kind]||CAL_KIND.event;
 const btn=(lab,st)=>$('button',{class:e.status===st?'':'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{post({action:'mark',key:e.key,status:st});calSel=null}},lab);
 card.append($('div',{class:'cal-sel'},$('div',{style:'font-weight:600'},e.title),$('div',{class:'mute',style:'font-size:13px'},k[0]+' · '+e.date+(e.end&&e.end!==e.date?' to '+e.end:'')+(e.time?' · '+e.time:'')+(e.src?' · from '+e.src:'')),e.note?$('div',{style:'font-size:13px'},e.note):null,
 $('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},btn('✓ Ready','ready'),btn('✗ Work needed','todo'),btn('No mark','none'),e.key.indexOf('c:')===0?$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(confirm('Remove this from the calendar?')){post({action:'remove',id:e.key.slice(2)});calSel=null}}},'Remove'):null),
-calMov(e)?(()=>{const mv=$('input',{type:'date',value:e.date});return $('div',{style:'display:flex;gap:6px;align-items:center;flex-wrap:wrap'},$('span',{class:'mute',style:'font-size:13px'},'Move to'),mv,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(mv.value&&mv.value!==e.date){calSel=null;post({action:'move',key:e.key,date:mv.value})}}},'Move'),$('span',{class:'mute',style:'font-size:12px'},'or drag it to another day'))})():null))}
+calMov(e)?(()=>{const mv=$('input',{type:'date',value:e.date});return $('div',{style:'display:flex;gap:6px;align-items:center;flex-wrap:wrap'},$('span',{class:'mute',style:'font-size:13px'},'Move to'),mv,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(mv.value&&mv.value!==e.date){calSel=null;post({action:'move',key:e.key,date:mv.value})}}},'Move'),$('span',{class:'mute',style:'font-size:12px'},'or drag it to another day'))})():null,
+e.wid?(()=>{const tI=$('input',{type:'text',value:e.time||'',placeholder:'e.g. 12:00pm',style:'width:110px'}),dS=$('select',{},$('option',{value:''},'How long?'),[30,45,60,75,90,120,150,180].map(n=>$('option',{value:String(n)},calLen(n))));dS.value=String(e.duration||'');if(e.duration&&!dS.value){dS.append($('option',{value:String(e.duration)},calLen(e.duration)));dS.value=String(e.duration)}return $('div',{style:'display:flex;gap:6px;align-items:center;flex-wrap:wrap'},$('span',{class:'mute',style:'font-size:13px'},'Time and length'),tI,dS,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{calSel=null;post({action:'wsedit',id:e.wid,time:tI.value,duration:dS.value})}},'Save'))})():null))}
 const WS=(typeof D!=='undefined'&&D&&D.grassroots&&Array.isArray(D.grassroots.workshops))?D.grassroots.workshops.filter(w=>w.date&&w.date>=today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4):[];
 if(WS.length){const fmtW=ds=>new Date(ds+'T00:00:00Z').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
 card.append($('div',{class:'cal-ws',id:'ws-approvals'},$('h2',{},'Workshop approvals'),$('div',{class:'mute',style:'font-size:13px;margin-bottom:4px'},'Drag a workshop to another day on the calendar to move it. Approve it here and Claude builds the email advertising it, for you to approve before it goes out.'),
 WS.map(w=>{const ap=/approved|confirm/i.test(w.status||'')&&w.email;const em=w.email;
-const head=$('div',{class:'nm'},$('div',{style:'font-weight:600'},w.name||'Workshop'),$('div',{class:'mute',style:'font-size:13px'},fmtW(w.date)+(w.time?' · '+w.time:'')+(w.what?' · '+w.what:'')),
+const head=$('div',{class:'nm'},$('div',{style:'font-weight:600'},w.name||'Workshop'),$('div',{class:'mute',style:'font-size:13px'},fmtW(w.date)+(w.time?' · '+w.time:'')+(w.duration?' · '+calLen(w.duration):'')+(w.what?' · '+w.what:'')),
+(()=>{const tI=$('input',{type:'text',value:w.time||'',placeholder:'e.g. 12:00pm',style:'width:110px'}),dS=$('select',{},$('option',{value:''},'How long?'),[30,45,60,75,90,120,150,180].map(n=>$('option',{value:String(n)},calLen(n))));dS.value=String(w.duration||'');if(w.duration&&!dS.value){dS.append($('option',{value:String(w.duration)},calLen(w.duration)));dS.value=String(w.duration)}
+return $('details',{style:'font-size:12px;margin-top:4px'},$('summary',{class:'mute'},'Change time or length'),$('div',{style:'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px'},tI,dS,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>post({action:'wsedit',id:w.id,time:tI.value,duration:dS.value})},'Save')))})(),
 ap?$('div',{style:'font-size:13px;margin-top:2px'},$('b',{class:em.status==='scheduled'||em.status==='sent'?'cal-ok':'cal-no',style:'position:static;font-size:12px;margin-right:4px'},em.status==='scheduled'||em.status==='sent'?'✓':'✗'),'Approved'+(w.approvedBy?' by '+w.approvedBy:'')+'. '+(CAL_AUD[em.audience]||em.audience)+': '+(CAL_WSE[em.status]||em.status)+(em.sendAt?' ('+em.sendAt+')':'')+(em.note?'. '+em.note:'')):null);
 if(ap&&em.status==='preview'){const nt=$('input',{type:'text',placeholder:'What should change?'});
 return $('div',{class:'cal-wsr',style:'align-items:flex-start'},$('div',{class:'nm'},head,em.subject?$('div',{style:'font-size:13px;margin-top:6px'},'Subject: '+em.subject):null,
@@ -2595,7 +2603,7 @@ if(ap){const up=$('input',{type:'file',accept:'image/jpeg',id:'wsup-'+w.id,style
 up.addEventListener('change',async()=>{const fl=up.files&&up.files[0];if(!fl)return;const r=await fetch('/api/wspreview?id='+encodeURIComponent(w.id)+'&subject='+encodeURIComponent(sj.value)+'&sendAt='+encodeURIComponent(sa.value),{method:'POST',headers:{'content-type':'image/jpeg'},body:fl});const j=await r.json().catch(()=>({}));if(!r.ok){alert(j.error||'Upload failed');return}D.calendar=j.calendar;D.grassroots=j.grassroots;render()});
 const box=['requested','changes'].includes(em.status)?$('details',{style:'font-size:12px'},$('summary',{class:'mute'},'Attach the email preview'),$('div',{style:'display:grid;gap:6px;margin-top:6px'},sj,sa,up)):null;
 return $('div',{class:'cal-wsr'},head,$('div',{class:'ac',style:'flex-direction:column;align-items:flex-end'},em.changes&&em.status==='changes'?$('div',{class:'mute',style:'font-size:12px;max-width:260px'},'Asked for: '+em.changes):null,box,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(confirm('Undo the approval for '+(w.name||'this workshop')+'?'))post({action:'unapprove',id:w.id})}},'Undo approval')))}
-const au=$('select',{},$('option',{value:'members'},'Email active members'),$('option',{value:'prospects'},'Email prospects'),$('option',{value:'both'},'Email both'));
+const au=$('select',{'aria-label':'Who the email goes to'},$('option',{value:'members'},'Email active members'),$('option',{value:'prospects'},'Email prospects'),$('option',{value:'former'},'Email former members'),$('option',{value:'everyone'},'Email everyone'));
 return $('div',{class:'cal-wsr'},head,$('div',{class:'ac'},au,$('button',{style:'padding:6px 12px;font-size:13px',onclick:()=>post({action:'approve',id:w.id,audience:au.value})},'Approve and create email')))})))}
 const f=(type,ph)=>$('input',{type:type,placeholder:ph||''});
 const d1=f('date'),d2=f('date'),ti=f('text','What is it?'),tm=f('text','Time (optional)'),no=f('text','Note (optional)');
@@ -3373,8 +3381,9 @@ const DEFAULT_WORKSHOPS = [{"id": "ws-2027-01", "at": 0, "by": "Claude", "name":
 const QLD_HOLIDAYS = [['2026-12-24', 'Christmas Eve (holiday from 6pm)'], ['2026-12-25', 'Christmas Day'], ['2026-12-26', 'Boxing Day'], ['2026-12-28', 'Boxing Day holiday'],
   ['2027-01-01', "New Year's Day"], ['2027-01-26', 'Australia Day'], ['2027-03-26', 'Good Friday'], ['2027-03-27', 'Day after Good Friday'], ['2027-03-28', 'Easter Sunday'], ['2027-03-29', 'Easter Monday'],
   ['2027-04-26', 'Anzac Day'], ['2027-05-03', 'Labour Day'], ['2027-10-04', "King's Birthday"], ['2027-12-24', 'Christmas Eve (holiday from 6pm)'], ['2027-12-25', 'Christmas Day'], ['2027-12-26', 'Boxing Day'], ['2027-12-27', 'Christmas Day holiday'], ['2027-12-28', 'Boxing Day holiday']];
-const WS_AUD = { members: 'active members', prospects: 'prospects', both: 'active members and prospects' };
+const WS_AUD = { members: 'active members', prospects: 'prospects', former: 'former members', everyone: 'everyone (members, prospects and former members)', both: 'active members and prospects' };
 const WS_EMAIL = { requested: 'approved, Claude is building the email', preview: 'preview ready for Nichola to approve', changes: 'changes requested, Claude is updating the email', approved: 'email approved, Claude is scheduling it in Digital Stack', scheduled: 'scheduled in Digital Stack', sent: 'sent' };
+const wsLen = (d) => { const n = parseInt(d, 10); if (!n) return ''; const h = Math.floor(n / 60), m = n % 60; return (h ? h + (h === 1 ? ' hr' : ' hrs') : '') + (h && m ? ' ' : '') + (m ? m + ' min' : ''); };
 const CAL_KINDS = ['holiday', 'closed', 'event', 'workshop', 'campaign', 'email', 'social', 'reminder'];
 async function calendarView(env) {
   const C = (await getJSON(env, 'calendar')) || { events: [], marks: {} };
@@ -3392,7 +3401,7 @@ async function calendarView(env) {
     const em = w.email || null;
     const ready = em ? em.status === 'scheduled' : (/done/i.test(w.status || '') || (!/approved/i.test(w.status || '') && /confirm|booked|ready|scheduled|live/i.test(w.status || '')));
     const emNote = em ? 'Email to ' + (WS_AUD[em.audience] || em.audience) + ': ' + (WS_EMAIL[em.status] || em.status) + (em.sendAt ? ' (' + em.sendAt + ')' : '') : '';
-    items.push({ key: 'w:' + w.id, wid: w.id, date: w.date, time: w.time || '', title: (w.name || 'Workshop'), kind: 'workshop', status: ready ? 'ready' : 'todo', note: [w.what, w.status ? 'Status: ' + w.status : '', emNote].filter(Boolean).join('. '), src: 'Retention / Grassroots workshops' });
+    items.push({ key: 'w:' + w.id, wid: w.id, date: w.date, time: w.time || '', duration: w.duration || '', title: (w.name || 'Workshop'), kind: 'workshop', status: ready ? 'ready' : 'todo', note: [w.duration ? 'Runs for ' + wsLen(w.duration) : '', w.what, w.status ? 'Status: ' + w.status : '', emNote].filter(Boolean).join('. '), src: 'Retention / Grassroots workshops' });
   }
   for (const g of Array.isArray(gr.events) ? gr.events : []) if (/^\d{4}-\d{2}-\d{2}$/.test(g.date || '')) items.push({ key: 'g:' + g.id, date: g.date, title: g.name || 'Grassroots event', kind: 'event', note: g.notes || '', src: 'Grassroots events' });
   for (const e of Array.isArray(iev) ? iev : []) if (/^\d{4}-\d{2}-\d{2}$/.test(e.date || '')) items.push({ key: 'i:' + e.id, date: e.date, time: e.time || '', title: e.title, kind: 'event', note: e.details || '', src: 'Instructor events' });
@@ -3447,6 +3456,14 @@ async function handleCalendar(request, env) {
       const list = (await getJSON(env, 'i_events')) || []; const e = list.find((x) => x.id === id); if (!e) return Response.json({ error: 'Not found' }, { status: 404 });
       e.date = to; await putJSON(env, 'i_events', list);
     } else return Response.json({ error: 'That one can\'t be moved' }, { status: 400 });
+  } else if (body.action === 'wsedit') {
+    const g = (await getJSON(env, 'grassroots')) || {}; if (!Array.isArray(g.workshops)) g.workshops = DEFAULT_WORKSHOPS.slice();
+    const w = g.workshops.find((x) => x.id === String(body.id || '')); if (!w) return Response.json({ error: 'Not found' }, { status: 404 });
+    const time = String(body.time || '').trim().slice(0, 40), dur = String(parseInt(body.duration, 10) || '').slice(0, 4);
+    const changed = time !== (w.time || '') || dur !== String(w.duration || '');
+    if (changed && w.email && ['preview', 'approved', 'scheduled', 'sent'].includes(w.email.status)) w.email.note = 'Time or length changed after the email was built: the email needs updating';
+    w.time = time; if (dur) w.duration = dur; else delete w.duration; w.upd = Date.now(); w.updBy = who;
+    await putJSON(env, 'grassroots', g);
   } else if (body.action === 'approve' || body.action === 'unapprove') {
     const g = (await getJSON(env, 'grassroots')) || {}; if (!Array.isArray(g.workshops)) g.workshops = DEFAULT_WORKSHOPS.slice();
     const w = g.workshops.find((x) => x.id === String(body.id || '')); if (!w) return Response.json({ error: 'Not found' }, { status: 404 });
