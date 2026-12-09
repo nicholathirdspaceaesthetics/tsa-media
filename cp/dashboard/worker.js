@@ -2513,6 +2513,21 @@ a{color:var(--accent);font-weight:500}details summary{cursor:pointer;color:var(-
 .gridwrap{overflow-x:auto;padding-bottom:6px}
 .gc select{display:block;width:100%;font-size:11px;padding:1px 2px;margin-top:3px;border-radius:4px;border:1px solid rgba(0,0,0,.25);background:rgba(255,255,255,.75);color:#3b2a20;max-width:100%}.gc.pend{outline:2px dashed var(--warn);outline-offset:1px}.savebar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border:1px solid var(--warn);border-radius:10px;padding:8px 12px;margin:8px 0}.nb .item{padding:6px 0}.stagecols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.rv{border-collapse:collapse;width:100%;font-size:14px}.rv td{padding:6px 4px;border-bottom:1px solid var(--line)}.rv td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
 .lvt{border-collapse:collapse;width:100%;min-width:640px;font-size:13px}.lvt th,.lvt td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:center}.lvt th:first-child,.lvt td:first-child{text-align:left}.lvt thead th{font-size:11px;color:var(--mute);font-weight:500;text-transform:uppercase;letter-spacing:.05em}.lvt thead th b{display:block;font-size:15px;color:var(--ink);text-transform:none;letter-spacing:0}.lvt tbody tr:last-child td{border-bottom:0}.lvt .pill{min-width:74px;font-weight:500}.lvnum{font-size:22px;font-weight:600;line-height:1.1}.col.never{border-color:var(--bad)}.col.never h3{color:var(--bad)}.col ul,.col ol{margin:6px 0 0;padding-left:18px;font-size:14px;display:grid;gap:4px}.etask{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;background:var(--bg)}.etask.done{opacity:.65}.etask .hd{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:flex-start}.etask .hd h3{flex:1 1 220px;margin:0}.step{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:14px;cursor:pointer}.step input{margin-top:4px}.step.ticked span{text-decoration:line-through;color:var(--mute)}.legend{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.legend span{font-size:11px;padding:2px 8px;border-radius:99px;color:#3b2a20}.wknav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.wknav .lbl{font-weight:500;min-width:150px;text-align:center}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:20px 8px}
+.app{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;color:var(--ink);font-size:12.5px;font-weight:500;text-align:center;line-height:1.25;-webkit-tap-highlight-color:transparent}
+.app .ic{width:60px;height:60px;border-radius:17px;display:grid;place-items:center;box-shadow:0 3px 8px rgba(30,50,80,.18);transition:transform .15s}
+.app:active .ic,.app:hover .ic{transform:scale(.96)}
+.ic-svg svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.app .bd{position:absolute;top:-6px;left:calc(50% + 18px);background:#D93A2B;color:#fff;font-size:11px;font-weight:600;min-width:21px;height:21px;border-radius:11px;display:grid;place-items:center;padding:0 6px;box-shadow:0 0 0 2px var(--card)}
+.big2{font-size:18px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink);margin:0 0 14px}
+.backbar{display:flex;align-items:center;gap:14px;padding:10px 16px}
+#main.sec .card{border-top:5px solid var(--sec)!important}#main.sec .backbar{background:var(--sec);border-color:var(--sec)}#main.sec .backbar .big2{color:#fff;margin:0}#main.sec .backbar button{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5)}#main.sec .card>h2:first-child{color:var(--sec)}
+.up{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.upc{display:flex;gap:12px;align-items:stretch;border-radius:12px;background:color-mix(in srgb,var(--kc) 14%,var(--card));border:1px solid color-mix(in srgb,var(--kc) 35%,var(--card));overflow:hidden}
+.upd{flex:none;width:64px;background:var(--kc);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;line-height:1.1}
+.upd .w{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}.upd .n{font-size:26px;font-weight:600}.upd .m{font-size:11px;font-weight:500}
+.upb{flex:1;min-width:0;padding:9px 10px 9px 0}.upb .t{font-weight:600;font-size:15px;line-height:1.3}.upb .k{font-size:12px;font-weight:600;color:color-mix(in srgb,var(--kc) 70%,#000);margin-top:2px}.upb .x{font-size:13px;color:var(--mute);margin-top:3px}
+.hlink{font-size:13px;font-weight:500}
 </style></head><body>
 <div style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:#2B2421;padding:10px 16px;margin:0 0 12px;border-radius:12px;font:500 14px Poppins,system-ui,sans-serif"><a href="https://command-centre.nichola-b57.workers.dev/" target="_self" style="color:#fff;text-decoration:none">&#8592; Back to Command Centre</a></div>
 <header><div><h1>Club Pilates Sippy Downs: Instructors</h1><div class="sub" id="status">Loading...</div></div>
@@ -2520,12 +2535,37 @@ a{color:var(--accent);font-weight:500}details summary{cursor:pointer;color:var(-
 <main id="main"></main>
 <script>
 const $=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='class')e.className=v;else if(x.startsWith('on'))e.addEventListener(x.slice(2),v);else e.setAttribute(x,v)}for(const c of k.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e};
+const IAPPS=[{k:'schedule',n:'Schedule',c:'#2563EB'},{k:'changes',n:'ClubReady changes',c:'#DC2626',badge:()=>D&&D.changes?D.changes.filter(c=>!c.done).length:0},{k:'tasks',n:'Tasks',c:'#F97316'},{k:'education',n:'Education',c:'#0D9488'},{k:'lead',n:'Lead instructor',c:'#DB2777'},{k:'plans',n:'Class plans',c:'#92400E'},{k:'matrix',n:'Exercise matrix',c:'#1E3A8A'},{k:'resources',n:'Resources',c:'#CA8A04'},{k:'avail',n:'Availability',c:'#0369A1'},{k:'calendar',n:'Month overview',c:'#111827'},{k:'events',n:'Events',c:'#16A34A'},{k:'clients',n:'Client notes',c:'#9F1239'},{k:'manager',n:'Manager dashboard',c:'#57534E',href:'/'}];
+const IICO={schedule:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+changes:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>',
+tasks:'<svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>',
+education:'<svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/></svg>',
+lead:'<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>',
+plans:'<svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 13h8M8 17h6"/></svg>',
+matrix:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>',
+resources:'<svg viewBox="0 0 24 24"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg>',
+avail:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
+calendar:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h2M14 14h2M8 17h2"/></svg>',
+events:'<svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg>',
+clients:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+manager:'<svg viewBox="0 0 24 24"><path d="M5 20V12M10 20V8M15 20v-5M20 20V5"/></svg>'};
+const iIco=k=>{const s=document.createElement('span');s.className='ic-svg';s.innerHTML=IICO[k]||'';return s};
+function iAppsCard(){return $('div',{class:'card wide',style:'border-top:5px solid #2563EB'},$('h2',{class:'big2'},'Instructor applications'),$('div',{class:'apps'},IAPPS.map(a=>{const b=a.badge?a.badge():0;
+return $('a',{class:'app',href:a.href||('#'+a.k),onclick:a.href?null:(e=>{e.preventDefault();tab=a.k;location.hash=a.k;window.scrollTo(0,0);render()})},$('span',{class:'ic',style:'background:'+a.c},iIco(a.k)),b?$('span',{class:'bd'},String(b)):null,$('span',{},a.n))})))}
+function comingUpCard(){const today=todayAEST(),end=addDays(today,30);
+const items=((D.calendar&&D.calendar.items)||[]).filter(e=>(e.end||e.date)>=today&&e.date<=end).slice(0,12);
+const card=$('div',{class:'card wide',style:'border-top:5px solid #16A34A'},$('div',{style:'display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap'},$('h2',{class:'big2'},'Coming up in the next 30 days'),$('a',{href:'#calendar',class:'hlink',onclick:e=>{e.preventDefault();tab='calendar';location.hash='calendar';render()}},'Open the month overview')));
+if(!items.length){card.append($('div',{class:'mute'},'Nothing on the calendar for the next month.'));return card}
+card.append($('div',{class:'up'},items.map(e=>{const k=CAL_KIND[e.kind]||CAL_KIND.event;const d=new Date(e.date+'T12:00:00Z');
+return $('div',{class:'upc',style:'--kc:'+k[1]},$('div',{class:'upd'},$('span',{class:'w'},d.toLocaleDateString('en-AU',{weekday:'short',timeZone:'UTC'})),$('span',{class:'n'},String(d.getUTCDate())),$('span',{class:'m'},d.toLocaleDateString('en-AU',{month:'short',timeZone:'UTC'}))),
+$('div',{class:'upb'},$('div',{class:'t'},e.title),$('div',{class:'k'},k[0]+(e.time?' · '+e.time:'')+(e.end&&e.end!==e.date?' · until '+fmtShort(e.end):'')),e.note?$('div',{class:'x'},e.note):null))})));
+return card}
 const TABS=[['schedule','Schedule'],['changes','ClubReady changes'],['tasks','Tasks'],['education','Education'],['lead','Lead instructor'],['plans','Class plans'],['matrix','Exercise matrix'],['resources','Resources'],['avail','Availability'],['calendar','Month overview'],['events','Events'],['clients','Client notes']];
 const fmtT=ms=>ms?new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisbane',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(ms)):'';
 const fmtDay=d=>d?new Intl.DateTimeFormat('en-AU',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'}).format(new Date(d+'T12:00:00Z')):'';
 const fmtShort=d=>d?new Intl.DateTimeFormat('en-AU',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'}).format(new Date(d+'T12:00:00Z')):'';
 const todayAEST=()=>new Date(Date.now()+10*3600e3).toISOString().slice(0,10);
-let D=null,curWho='',tab='schedule',mineOnly=false,clientFilter='',busy=false;
+let D=null,curWho='',tab='',mineOnly=false,clientFilter='',busy=false;
 const getWho=()=>{if(curWho)return curWho;try{return localStorage.getItem('sdwho')||''}catch(e){return ''}};
 const setWho=v=>{curWho=v;try{localStorage.setItem('sdwho',v)}catch(e){}};
 const C=k=>(D&&D.content&&D.content[k])||[];
@@ -2908,7 +2948,7 @@ const today=todayAEST();
 const list=C('i_notices').filter(n=>!n.until||n.until>=today);
 const mgr=isMgr();
 const box=$('div',{class:'card wide',id:'notices',style:'background:#fff;border:1px solid #D3E2F3;border-radius:14px;padding:14px 16px'});
-box.append($('div',{style:'font-weight:700;font-size:16px;letter-spacing:.06em;text-transform:uppercase;color:#3E5F86;margin-bottom:8px'},'Notice board'));
+box.style.borderTop='5px solid #DC2626';box.append($('div',{style:'font-weight:700;font-size:22px;color:#DC2626;margin-bottom:10px'},'📌 Notice board'));
 const wrap=$('div',{style:'display:grid;gap:8px'});
 list.forEach(n=>{
 const isNew=Date.now()-n.created<3*864e5;
@@ -3126,13 +3166,16 @@ function clientsTab(m){
   m.append($('div',{class:'card',style:'--tc:var(--c2)'},$('h2',{},'Client notes'),$('div',{class:'form'},f),list))}
 
 function render(){
-  const tb=document.getElementById('tabs');tb.replaceChildren(...TABS.map(([k,l])=>$('button',{class:'ghost'+(tab===k?' on':''),onclick:()=>{tab=k;location.hash=k;render()}},l+(k==='changes'&&D&&D.changes.filter(c=>!c.done).length?' ('+D.changes.filter(c=>!c.done).length+')':''))),$('a',{href:'/',style:'align-self:center;margin-left:6px'},'Manager dashboard'));
+  const tb=document.getElementById('tabs');tb.replaceChildren($('a',{href:'/',class:'hlink'},'Manager dashboard'));
   const m=document.getElementById('main');m.replaceChildren();
   if(!D)return;
-  const nt=noticesBoard();if(nt)m.append(nt);const nb=noticeboard();if(nb)m.append(nb);
-  ({schedule:scheduleTab,changes:changesTab,tasks:tasksTab,education:educationTab,lead:leadTab,avail:availTab,plans:plansTab,matrix:matrixTab,resources:resourcesTab,events:eventsTab,clients:clientsTab,calendar:m=>m.append(calCard(D.calendar,false))}[tab]||scheduleTab)(m);
-  document.getElementById('status').textContent='ClubReady checked '+fmtT(D.at)}
-function fromHash(){const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))tab=h}
+  document.getElementById('status').textContent='ClubReady checked '+fmtT(D.at);
+  if(!tab){m.classList.remove('sec');m.style.removeProperty('--sec');m.append(iAppsCard());const nt=noticesBoard();if(nt)m.append(nt);m.append(comingUpCard());const nb=noticeboard();if(nb)m.append(nb);return}
+  const ap=IAPPS.find(a=>a.k===tab);m.classList.add('sec');m.style.setProperty('--sec',ap?ap.c:'var(--accent)');
+  m.append($('div',{class:'card wide backbar'},$('button',{onclick:()=>{tab='';history.pushState(null,'',location.pathname);window.scrollTo(0,0);render()}},'‹ Home'),$('h2',{class:'big2'},ap?ap.n:'')));
+  if(tab==='schedule'){const nt=noticesBoard();if(nt)m.append(nt)}
+  ({schedule:scheduleTab,changes:changesTab,tasks:tasksTab,education:educationTab,lead:leadTab,avail:availTab,plans:plansTab,matrix:matrixTab,resources:resourcesTab,events:eventsTab,clients:clientsTab,calendar:m=>m.append(calCard(D.calendar,false))}[tab]||scheduleTab)(m)}
+function fromHash(){const h=location.hash.slice(1);tab=TABS.some(t=>t[0]===h)?h:''}
 window.addEventListener('hashchange',()=>{fromHash();render()});
 (async()=>{fromHash();const j=await api('/api/instructors/data');if(j){D=j;render()}})();
 </script><a href="https://command-centre.nichola-b57.workers.dev/" target="_self" rel="noopener" title="Back to your Command Centre" onclick="window.location.assign(this.href);return false" style="position:fixed;left:16px;bottom:16px;z-index:2147483647;pointer-events:auto;background:#2B2421;color:#fff;font:500 13px Poppins,system-ui,sans-serif;padding:9px 15px;border-radius:99px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.18)">&#8592; Command Centre</a></body></html>`;
