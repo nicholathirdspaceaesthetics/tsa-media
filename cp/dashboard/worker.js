@@ -1421,19 +1421,19 @@ const APPS=[
 {k:'members',n:'Members',c:'#2563EB',badge:reviewCount},
 {k:'retention',n:'Retention',c:'#DB2777',badge:()=>D.loyalty&&D.loyalty.events?D.loyalty.events.filter(e=>e.give&&!e.given).length:0},
 {k:'todo',n:'Staff to-do',c:'#F97316',badge:myOpenTasks},
-{k:'checklists',n:'Checklists',c:'#7C3AED'},
-{k:'sales',n:'Sales',c:'#16A34A',badge:()=>typeof dueCount==='function'?dueCount():0},
+{k:'checklists',n:'Checklists',c:'#0D9488'},
+{k:'sales',n:'Sales',c:'#15803D',badge:()=>typeof dueCount==='function'?dueCount():0},
 {k:'marketing',n:'Marketing',c:'#DC2626'},
 {k:'approvals',n:'Social approvals',c:'#0EA5E9',href:'https://claude.ai/artifact/BhzZ3Rfof5rx6yb5s6Xuxu',ext:true},
-{k:'grassroots',n:'Grassroots',c:'#65A30D'},
-{k:'finance',n:'Financials',c:'#0F766E'},
+{k:'grassroots',n:'Grassroots',c:'#92400E'},
+{k:'finance',n:'Financials',c:'#1E3A8A'},
 {k:'studio',n:'Studio today',c:'#CA8A04'},
-{k:'calendar',n:'Month overview',c:'#C026D3',badge:()=>D.calendar&&D.calendar.items?D.calendar.items.filter(e=>e.status==='todo').length:0},
-{k:'instructors',n:'Instructors',c:'#4F46E5',href:'/instructors'},
-{k:'meetings',n:'Meetings',c:'#92400E'},
+{k:'calendar',n:'Month overview',c:'#111827',badge:()=>D.calendar&&D.calendar.items?D.calendar.items.filter(e=>e.status==='todo').length:0},
+{k:'instructors',n:'Instructors',c:'#0369A1',href:'/instructors'},
+{k:'meetings',n:'Meetings',c:'#57534E'},
 {k:'recurring',n:'Recurring',c:'#9F1239'},
 {k:'history',n:'History',c:'#334155'},
-{k:'links',n:'Links',c:'#64748B'}];
+{k:'links',n:'Links',c:'#78716C'}];
 function glanceCard(){const s=D.summary;if(!s)return null;const m=s.members||{};const cm=new Date(Date.now()+10*3600e3).toISOString().slice(0,7);const mt=s.movement&&s.movement.mtd&&s.movement.mtd.month===cm?s.movement.mtd:null;const L=s.leads||{};const lm=L.mtdMonth===cm;const open=(D.todos||[]).filter(t=>!t.done).length;const all=(m.active||0)+(m.frozen||0)+(m.review||0);const nj=(s.joinedByMonth&&s.joinedByMonth[cm])||0;const gone=mt&&typeof mt.gone==='number'?mt.gone:null;const net=gone===null?null:nj-gone;
 const tile=(big,lab,sub,cls,href)=>$(href?'a':'div',Object.assign({class:'gl'},href?{href:href}:{}),$('div',{class:'gn'+(cls?' '+cls:'')},big),$('div',{class:'gl1'},lab),sub?$('div',{class:'gl2'},sub):null);
 const fmtT=t=>t?new Date(t).toLocaleString('en-AU',{timeZone:'Australia/Brisbane',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
@@ -1573,7 +1573,7 @@ const calMov=e=>/^[cwi]:/.test(e.key);
 const calLen=d=>{const n=parseInt(d,10);if(!n)return '';const h=Math.floor(n/60),m=n%60;return (h?h+(h===1?' hr':' hrs'):'')+(h&&m?' ':'')+(m?m+' min':'')};
 const CAL_WSE={requested:'Claude is building the email',preview:'Email preview ready for your approval',changes:'Changes requested, Claude is updating the email',approved:'Email approved, Claude is scheduling it',scheduled:'Email scheduled in Digital Stack',sent:'Email sent'};
 const CAL_AUD={members:'Active members',prospects:'Prospects',former:'Former members',everyone:'Everyone',both:'Members and prospects'};
-const CAL_KIND={holiday:['Public holiday','#F59E0B'],closed:['Studio closed','#DC2626'],event:['Event','#2563EB'],workshop:['Workshop','#16A34A'],campaign:['Campaign','#9333EA'],email:['Email','#DB2777'],social:['Social post','#0EA5E9'],reminder:['Reminder','#F97316']};
+const CAL_KIND={holiday:['Public holiday','#F59E0B'],closed:['Studio closed','#DC2626'],event:['Event','#2563EB'],workshop:['Workshop','#16A34A'],campaign:['Campaign','#92400E'],email:['Email','#DB2777'],social:['Social post','#0EA5E9'],reminder:['Reminder','#F97316']};
 function calCard(cal,edit,post){
 calStyle();
 const items=(cal&&cal.items)||[];
@@ -2554,7 +2554,7 @@ const calMov=e=>/^[cwi]:/.test(e.key);
 const calLen=d=>{const n=parseInt(d,10);if(!n)return '';const h=Math.floor(n/60),m=n%60;return (h?h+(h===1?' hr':' hrs'):'')+(h&&m?' ':'')+(m?m+' min':'')};
 const CAL_WSE={requested:'Claude is building the email',preview:'Email preview ready for your approval',changes:'Changes requested, Claude is updating the email',approved:'Email approved, Claude is scheduling it',scheduled:'Email scheduled in Digital Stack',sent:'Email sent'};
 const CAL_AUD={members:'Active members',prospects:'Prospects',former:'Former members',everyone:'Everyone',both:'Members and prospects'};
-const CAL_KIND={holiday:['Public holiday','#F59E0B'],closed:['Studio closed','#DC2626'],event:['Event','#2563EB'],workshop:['Workshop','#16A34A'],campaign:['Campaign','#9333EA'],email:['Email','#DB2777'],social:['Social post','#0EA5E9'],reminder:['Reminder','#F97316']};
+const CAL_KIND={holiday:['Public holiday','#F59E0B'],closed:['Studio closed','#DC2626'],event:['Event','#2563EB'],workshop:['Workshop','#16A34A'],campaign:['Campaign','#92400E'],email:['Email','#DB2777'],social:['Social post','#0EA5E9'],reminder:['Reminder','#F97316']};
 function calCard(cal,edit,post){
 calStyle();
 const items=(cal&&cal.items)||[];
