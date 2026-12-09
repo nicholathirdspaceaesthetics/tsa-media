@@ -67,6 +67,23 @@ async function handleOnboard(request, env) {
   return Response.json({ done });
 }
 
+async function handleNlIdeas(request, env) {
+  const b = await request.json().catch(() => ({}));
+  const who = PEOPLE.includes(b.who) ? b.who : '';
+  if (!who) return bad('Pick your name at the top right first');
+  let list = (await getJSON(env, 'nlideas')) || [];
+  if (b.action === 'add') {
+    const text = String(b.text || '').trim().slice(0, 600);
+    if (!text) return bad('Type the idea first');
+    list.unshift({ id: crypto.randomUUID(), text, by: who, at: Date.now() });
+    list = list.slice(0, 100);
+  } else if (b.action === 'delete') {
+    list = list.filter((x) => x.id !== b.id);
+  } else return bad('Unknown action');
+  await putJSON(env, 'nlideas', list);
+  return Response.json({ nlideas: list });
+}
+
 async function handleTodos(request, env) {
   const b = await request.json().catch(() => ({}));
   let list = (await getJSON(env, 'todos')) || [];
@@ -940,7 +957,14 @@ function todayView(){var ds=aestToday(),ck=D.checks[ds]||{},due=D.checklist.filt
  return wrap}
 
 // ----- Actions -----
-function actionsView(){var wrap=$('div',{}),ds=aestToday();wrap.appendChild(spotsCard());
+function nlCard(){var c=$('div',{class:'card',id:'nlideas',style:'margin-bottom:14px;border-left:4px solid var(--bronze)'},$('h2',{},'Newsletter ideas'),$('div',{class:'note',style:'margin:0 0 10px'},'Drop ideas and information for the next newsletter here as they come up, so nothing gets forgotten. Remove them once they have gone into a newsletter.'));
+ var txt=$('input',{type:'text',placeholder:'Drop a newsletter idea or a bit of information',maxlength:'600'});
+ function send(b){if(!needWho())return;post('/api/nlideas',b).then(function(j){if(j.nlideas){D.nlideas=j.nlideas;render()}})}
+ c.appendChild($('form',{class:'add',style:'grid-template-columns:1fr auto;margin-bottom:6px',onsubmit:function(e){e.preventDefault();if(!txt.value.trim())return;send({action:'add',text:txt.value})}},txt,$('button',{class:'b',type:'submit'},'Add idea')));
+ var list=D.nlideas||[];if(!list.length)c.appendChild($('div',{class:'empty'},'Nothing here yet.'));
+ list.forEach(function(x){c.appendChild($('div',{class:'row',style:'align-items:center'},$('div',{style:'flex:1'},x.text,$('span',{style:'color:var(--mute);font-size:12px;margin-left:8px'},(x.by||'')+', '+fmtT(x.at))),$('button',{class:'b ghost sm',onclick:function(){send({action:'delete',id:x.id})}},'Remove')))});
+ return c}
+function actionsView(){var wrap=$('div',{}),ds=aestToday();wrap.appendChild(nlCard());wrap.appendChild(spotsCard());
  var txt=$('input',{type:'text',placeholder:'New action'}),own=$('select',{},OWNERS.map(function(o){return $('option',{value:o},o)})),due=$('input',{type:'date'}),urg=$('input',{type:'checkbox'}),notes=$('textarea',{rows:'2',placeholder:'Notes (optional). No phone numbers, emails or health details.'});
  var f=$('form',{class:'add wide',onsubmit:function(e){e.preventDefault();if(!needWho())return;post('/api/todos',{action:'add',text:txt.value,owner:own.value,due:due.value,notes:notes.value,urgent:urg.checked}).then(function(j){if(j.todos){D.todos=j.todos;D.todolog=j.log;render()}})}},txt,own,due,$('div',{style:'grid-column:1/-1'},notes),$('label',{style:'font-size:13px'},urg,' Urgent (shows under Urgent actions on the team home)'),$('div',{},$('button',{class:'b',type:'submit'},'Add action')));
  wrap.appendChild($('div',{class:'card',style:'margin-bottom:14px'},$('h2',{},'Add an action'),f));
@@ -2952,7 +2976,7 @@ export default {
     }
     if (url.pathname === '/api/data') {
       const [checklist, checks, todos, todolog, checklog, money, leads, members, ops, merr, xero, xerr, mextra] = await Promise.all(['checklist', 'checks', 'todos', 'todolog', 'checklog', 'snap_money', 'snap_leads', 'snap_members', 'snap_ops', 'momence_err', 'snap_xero', 'xero_err', 'month_extra'].map((k) => getJSON(env, k)));
-      return Response.json({ checklist: checklist || [], checks: checks || {}, todos: todos || [], todolog: todolog || [], checklog: checklog || [], snaps: { money, leads, members, ops, xero }, momErr: merr || null, xeroErr: xerr || null, monthExtra: mextra || {}, xeroReady: !!(env.XERO_CLIENT_ID && env.XERO_CLIENT_SECRET) }, { headers: { 'cache-control': 'no-store' } });
+      return Response.json({ nlideas: (await getJSON(env, 'nlideas')) || [], checklist: checklist || [], checks: checks || {}, todos: todos || [], todolog: todolog || [], checklog: checklog || [], snaps: { money, leads, members, ops, xero }, momErr: merr || null, xeroErr: xerr || null, monthExtra: mextra || {}, xeroReady: !!(env.XERO_CLIENT_ID && env.XERO_CLIENT_SECRET) }, { headers: { 'cache-control': 'no-store' } });
     }
     if (url.pathname === '/momence/connect') {
       if (!env.MOMENCE_CLIENT_ID || !env.MOMENCE_CLIENT_SECRET) return new Response('Momence client id or secret is missing in Cloudflare.', { status: 400 });
@@ -3049,6 +3073,7 @@ export default {
     if (url.pathname === '/api/synergie' && request.method === 'POST') return handleSynergie(request, env);
     if (url.pathname === '/api/spots' && request.method === 'POST') return handleSpots(request, env);
     if (url.pathname === '/api/todos' && request.method === 'POST') return handleTodos(request, env);
+    if (url.pathname === '/api/nlideas' && request.method === 'POST') return handleNlIdeas(request, env);
     if (url.pathname === '/api/onboard' && request.method === 'POST') return handleOnboard(request, env);
     if (url.pathname === '/api/checklist' && request.method === 'POST') return handleChecklist(request, env);
     if (url.pathname === '/' || url.pathname === '/index.html') {

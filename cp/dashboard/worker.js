@@ -549,6 +549,24 @@ list = list.filter((x) => x.id !== body.id);
 await putJSON(env, 'mnotices', list);
 return Response.json({ mnotices: list });
 }
+async function handleNlIdeas(request, env) {
+  const body = await request.json().catch(() => ({}));
+  let list = (await getJSON(env, 'nlideas')) || [];
+  const who = cleanWho(body);
+  if (body.action === 'add') {
+    const text = String(body.text || '').trim().slice(0, 600);
+    if (!text) return Response.json({ error: 'Type the idea first' }, { status: 400 });
+    list.unshift({ id: crypto.randomUUID(), text, by: who || 'Someone', at: Date.now() });
+    list.splice(100);
+  } else if (body.action === 'delete') {
+    list = list.filter((x) => x.id !== body.id);
+  } else {
+    return Response.json({ error: 'Unknown action' }, { status: 400 });
+  }
+  await putJSON(env, 'nlideas', list);
+  return Response.json({ nlideas: list });
+}
+
 async function handleTodos(request, env) {
   const body = await request.json().catch(() => ({}));
   let list = (await getJSON(env, 'todos')) || [];
@@ -1124,6 +1142,17 @@ function voiceBtn(input,owner,notesIn,add){
   };
   return b;
 }
+function nlCard(){
+  const input=$('input',{type:'text',placeholder:'Drop a newsletter idea or a bit of information',maxlength:'600'});
+  const send=async b=>{const r=await fetch('/api/nlideas',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({who:getWho()},b))});const j=await r.json().catch(()=>({}));if(r.ok){D.nlideas=j.nlideas||[];render()}else alert(j.error||'Something went wrong')};
+  const add=()=>{if(input.value.trim())send({action:'add',text:input.value})};
+  input.addEventListener('keydown',e=>{if(e.key==='Enter')add()});
+  const list=D.nlideas||[];
+  return $('div',{class:'card wide t-meet',id:'nlideas'},$('h2',{},'Newsletter ideas'),
+    $('div',{class:'add'},input,$('button',{onclick:add},'Add idea')),
+    list.length?list.map(x=>$('div',{class:'row',style:'align-items:center'},$('span',{},x.text,$('span',{class:'mute',style:'font-size:12px;margin-left:8px'},(x.by||'')+', '+fmtD(x.at))),$('button',{class:'ghost',style:'padding:3px 10px;font-size:12px;flex:none',onclick:()=>send({action:'delete',id:x.id})},'Remove'))):$('div',{class:'mute',style:'padding:6px 0'},'Nothing here yet.'),
+    $('div',{class:'note'},'Drop ideas and information for the next newsletter here as they come up, so nothing gets forgotten. Remove them once they have gone into a newsletter.'));
+}
 function todoCard(){
   const input=$('input',{type:'text',placeholder:'Add a task (add #hotlead for a hot lead)',maxlength:'300'});
   const owner=$('select',{},['Anna','Tyson','Nichola','Simone','Anyone'].map(o=>$('option',{value:o},o)));owner.value='Anyone';
@@ -1628,7 +1657,7 @@ if(!k){main.replaceChildren(...[appsCard(),glanceCard(),mNoticesCard()].filter(B
 const B=backBar(SECT[k]);
 const V={
 members:()=>[memberListCard(),membersCard(d.summary),movementCard(d.summary)],
-todo:()=>[todoCard()],
+todo:()=>[nlCard(),todoCard()],
 checklists:()=>[checklistCard()],
 sales:()=>[leadsCard(d.summary),stageCard(d.summary),hotLeadsCard(),lazeCard(),
 blankPanel('Meta: cost per lead','The Club Pilates ad account belongs to the franchisor, so Meta spend and cost per lead appear here once the franchisor login is connected to Meta. New leads and the funnel above come straight from ClubReady.'),
@@ -3195,10 +3224,11 @@ export default {
       const [memberlist, grassroots, mnotices, finance] = await Promise.all(['memberlist', 'grassroots', 'mnotices', 'finance'].map((k) => getJSON(env, k)));
 const gr = grassroots || {}; if (!Array.isArray(gr.workshops)) gr.workshops = DEFAULT_WORKSHOPS;
       const loyalty = await loyaltyView(env, memberlist).catch(() => null);
-return Response.json({ loyalty, memberlist, grassroots: gr, mnotices: Array.isArray(mnotices) ? mnotices : [], finance, summary, classes, todos: todos || [], todolog: todolog || [], laze: laze || null, meetings: Array.isArray(meetings) ? meetings : [], recurring: Array.isArray(recurring) ? recurring : [], checklist: await loadChecklist(env), checks: checks || {}, links: Array.isArray(links) ? links : DEFAULT_LINKS, meta: meta || {}, job: job ? { phase: job.phase, page: job.page, idx: job.idx, total: job.cands ? job.cands.length : 0, errors: job.errors || 0 } : null }, { headers: { 'cache-control': 'no-store' } });
+return Response.json({ nlideas: (await getJSON(env, 'nlideas')) || [], loyalty, memberlist, grassroots: gr, mnotices: Array.isArray(mnotices) ? mnotices : [], finance, summary, classes, todos: todos || [], todolog: todolog || [], laze: laze || null, meetings: Array.isArray(meetings) ? meetings : [], recurring: Array.isArray(recurring) ? recurring : [], checklist: await loadChecklist(env), checks: checks || {}, links: Array.isArray(links) ? links : DEFAULT_LINKS, meta: meta || {}, job: job ? { phase: job.phase, page: job.page, idx: job.idx, total: job.cands ? job.cands.length : 0, errors: job.errors || 0 } : null }, { headers: { 'cache-control': 'no-store' } });
     }
     if (url.pathname === '/api/tidy' && request.method === 'POST') return handleTidy(request, env)
     if (url.pathname === '/api/todos' && request.method === 'POST') return handleTodos(request, env);
+    if (url.pathname === '/api/nlideas' && request.method === 'POST') return handleNlIdeas(request, env);
 if (url.pathname === '/api/grassroots' && request.method === 'POST') return handleGrassroots(request, env);
 if (url.pathname === '/api/loyalty' && request.method === 'POST') return handleLoyalty(request, env);
 if (url.pathname === '/api/mnotices' && request.method === 'POST') return handleMNotices(request, env);

@@ -10,5 +10,5 @@ Rules:
 - Deploying: direct API uploads from the dash are blocked by Cloudflare's security check (Dec 2026); paste the full code into the dashboard's own code editor and press Deploy, then confirm the live content matches.
 - How to pull it: write the live script (Cloudflare API content/v2) to KV key `src_backup` with a fresh one-time `src_tok`, then GET `/internal/src-backup?t=<token>`. The token is deleted on use.
 
-Last synced with live: 8 Dec 2026, Cloudflare version 118 (SMS template: new client form; temporary Momence stock sign-in probe route).
-SHA-256 of worker.js at that sync: 3b7f82753edfa4ce49292bf47fc60a5f857d0467004026b66a0e80b57aabaac7
+Last synced with live: 9 Dec 2026 (Newsletter ideas card at the top of the to-do list; ideas stored in KV key `nlideas`, route /api/nlideas).
+SHA-256 of worker.js at that sync: 0ac9c2d7693828e0f221088e996250fcffa6f1f3516e418b955ef81145b2cc7f
