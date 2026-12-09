@@ -58,6 +58,18 @@
     "Restore.jpg"
    ],
    "date": "2026-12-08"
+  },
+  {
+   "what": "Gift guide email draft (rejected by Nichola, not sent)",
+   "source": "Digital Stack Jul 23 - Sippy Downs",
+   "photos": [
+    "_DSC6060",
+    "_DSC6323",
+    "_DSC6249",
+    "_DSC6224"
+   ],
+   "date": "2026-12-09",
+   "note": "Nichola didn't like any of these; don't offer them again"
   }
  ],
  "unused_available": [
@@ -74,6 +86,13 @@
     "Restore-12"
    ],
    "note": "Restore-5 is near-identical to Restore-6; Restore-11 is the same move as the video"
+  }
+ ],
+ "never_use": [
+  {
+   "who": "Blonde woman at the reception desk",
+   "source": "Digital Stack > Photography > In-Studio Content Shoots (Aus) > Jul 23 - Sippy Downs (e.g. _DSC6060); she appears in many photos in that shoot",
+   "rule": "Nichola, 9 Dec 2026: never use her again"
   }
  ]
 }
