@@ -1410,6 +1410,7 @@ meetings:'<svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4
 recurring:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>',
 history:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
 links:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>'};
+ICO.calendar='<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h2M14 14h2M8 17h2"/></svg>';
 ICO.retention='<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>';
 ICO.approvals=(ICO.links||'').split('<path')[0]+'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>';
 const icoEl=k=>{const s=document.createElement('span');s.className='ic-svg';s.innerHTML=ICO[k]||'';return s};
@@ -1426,6 +1427,7 @@ const APPS=[
 {k:'grassroots',n:'Grassroots',c:'#3E8A87'},
 {k:'finance',n:'Financials',c:'#3B5877'},
 {k:'studio',n:'Studio today',c:'#5FA3AA'},
+{k:'calendar',n:'Month overview',c:'#8C6BB1',badge:()=>D.calendar&&D.calendar.items?D.calendar.items.filter(e=>e.status==='todo').length:0},
 {k:'instructors',n:'Instructors',c:'#5A7B9C',href:'/instructors'},
 {k:'meetings',n:'Meetings',c:'#7C93AD'},
 {k:'recurring',n:'Recurring',c:'#5E7F9E'},
@@ -1540,6 +1542,74 @@ events:{title:'🎪 Community events',main:'name',fields:[['name','Event','text'
 outreach:{title:'📍 Outreach log',main:'what',fields:[['date','Date','date'],['owner','Who','select',OWN_NAMES],['what','What we did','text'],['leads','Leads','number']]},
 ideas:{title:'💡 Ideas board',main:'idea',fields:[['idea','Idea','text'],['owner','Who','select',OWN_NAMES],['status','Status','select',['Idea','Trying','Done','Parked']]]},
 workshops:{title:'📅 Workshop calendar (12 months)',main:'name',fields:[['name','Workshop','text'],['date','Date','date'],['time','Time','text'],['what','What it covers','text'],['owner','Who','select',OWN_NAMES],['status','Status','select',['Proposed','Confirmed','Done','Moved']],['notes','Notes','text']]}};
+/* month calendar */
+let calSel=null;
+function calStyle(){if(document.getElementById('calcss'))return;const s=document.createElement('style');s.id='calcss';s.textContent=[
+'.cal-wrap{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}',
+'.cal-h{font-size:15px;font-weight:600;margin:0 0 8px}',
+'.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}',
+'.cal-w{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);text-align:center;padding:2px 0}',
+'.cal-c{min-height:84px;border:1px solid var(--line);border-radius:8px;padding:3px;display:flex;flex-direction:column;gap:2px;min-width:0;background:var(--card)}',
+'.cal-x{border:0;background:transparent}',
+'.cal-today{outline:2px solid var(--accent);outline-offset:-1px}',
+'.cal-closed{background:color-mix(in srgb,var(--bad) 8%,var(--card))}',
+'.cal-past{opacity:.55}',
+'.cal-d{font-size:11px;color:var(--mute);font-weight:500}',
+'.cal-e{position:relative;font-size:10.5px;line-height:1.25;border-left:3px solid;border-radius:4px;padding:2px 12px 2px 4px;background:color-mix(in srgb,var(--line) 45%,transparent);overflow:hidden;cursor:default;overflow-wrap:break-word;hyphens:auto}',
+'.cal-e.ed{cursor:pointer}.cal-e.sel{outline:2px solid var(--accent)}',
+'.cal-ok,.cal-no{position:absolute;top:1px;right:2px;font-size:9px;font-weight:700;line-height:1}',
+'.cal-ok{color:#2f8a4a}.cal-no{color:#c0392b}',
+'.cal-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin:4px 0 12px}',
+'.cal-leg span{display:inline-flex;align-items:center;gap:5px}',
+'.cal-dot{width:10px;height:10px;border-radius:3px;display:inline-block}',
+'.cal-form{display:grid;gap:8px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}',
+'.cal-form .r{display:flex;gap:8px;flex-wrap:wrap}.cal-form .r>*{flex:1;min-width:130px}',
+'.cal-sel{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}',
+'.cal-list{display:none}.cal-li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.cal-li .dt{min-width:86px;color:var(--mute);font-size:12px}.cal-li .cal-bar{flex:0 0 4px;width:4px;height:auto;align-self:stretch;border-radius:2px;margin:0}.cal-li .tx{flex:1;min-width:0}.cal-li .tx b{font-weight:500}.cal-mo{font-weight:600;font-size:14px;margin:12px 0 2px}',
+'@media (max-width:640px){.cal-wrap{display:none}.cal-list{display:block}}'].join('');document.head.append(s)}
+const CAL_KIND={holiday:['Public holiday','#B0701F'],closed:['Studio closed','#A33A2E'],event:['Event','#5C8CC9'],workshop:['Workshop','#3E8A87'],campaign:['Campaign','#8C6BB1'],email:['Email','#4A78B5'],social:['Social post','#4F9FB0'],reminder:['Reminder','#7C93AD']};
+function calCard(cal,edit,post){
+calStyle();
+const items=(cal&&cal.items)||[];
+const now=new Date(Date.now()+10*3600e3);const today=now.toISOString().slice(0,10);
+const pad=n=>(n<10?'0':'')+n;
+const chip=(e,ds)=>{const k=CAL_KIND[e.kind]||CAL_KIND.event;
+const mark=e.status==='ready'?$('span',{class:'cal-ok',title:'Scheduled and ready'},'✓'):(e.status==='todo'?$('span',{class:'cal-no',title:'Work needed'},'✗'):null);
+const el=$('div',{class:'cal-e'+(edit?' ed':'')+(calSel&&calSel.key===e.key?' sel':''),style:'border-left-color:'+k[1],title:k[0]+': '+e.title+(e.note?'. '+e.note:'')},(e.time&&ds===e.date?e.time+' ':'')+e.title,mark);
+if(edit)el.addEventListener('click',()=>{calSel=(calSel&&calSel.key===e.key)?null:e;render()});return el};
+const month=(yy,mm)=>{const first=new Date(Date.UTC(yy,mm,1));const days=new Date(Date.UTC(yy,mm+1,0)).getUTCDate();const lead=(first.getUTCDay()+6)%7;const cells=[];
+for(let i=0;i<lead;i++)cells.push($('div',{class:'cal-c cal-x'}));
+for(let d=1;d<=days;d++){const ds=yy+'-'+pad(mm+1)+'-'+pad(d);const evs=items.filter(e=>e.date<=ds&&(e.end||e.date)>=ds);
+cells.push($('div',{class:'cal-c'+(ds===today?' cal-today':'')+(ds<today?' cal-past':'')+(evs.some(e=>e.kind==='closed')?' cal-closed':'')},$('div',{class:'cal-d'},String(d)),evs.map(e=>chip(e,ds))))}
+const name=first.toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'UTC'});
+return $('div',{},$('h3',{class:'cal-h'},name),$('div',{class:'cal-g'},['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(w=>$('div',{class:'cal-w'},w)),cells))};
+const y=now.getUTCFullYear(),m=now.getUTCMonth();
+const fmtD=ds=>new Date(ds+'T00:00:00Z').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+const list=$('div',{class:'cal-list'});let lastMo='';
+for(const e of items){const mo=new Date(e.date+'T00:00:00Z').toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'UTC'});if(mo!==lastMo){list.append($('div',{class:'cal-mo'},mo));lastMo=mo}const k=CAL_KIND[e.kind]||CAL_KIND.event;
+const li=$('div',{class:'cal-li'+(e.date<today&&(e.end||e.date)<today?' cal-past':'')},$('span',{class:'cal-bar',style:'background:'+k[1]}),$('span',{class:'dt'},fmtD(e.date)+(e.end&&e.end!==e.date?' to '+fmtD(e.end):'')),$('span',{class:'tx'},$('b',{},e.title),e.time?' · '+e.time:'',$('div',{class:'mute',style:'font-size:12px'},k[0])),e.status==='ready'?$('b',{class:'cal-ok',style:'position:static;font-size:12px'},'✓'):(e.status==='todo'?$('b',{class:'cal-no',style:'position:static;font-size:12px'},'✗'):null));
+if(edit)li.addEventListener('click',()=>{calSel=(calSel&&calSel.key===e.key)?null:e;render()});list.append(li)}
+const leg=$('div',{class:'cal-leg'},Object.keys(CAL_KIND).map(k=>$('span',{},$('span',{class:'cal-dot',style:'background:'+CAL_KIND[k][1]}),CAL_KIND[k][0])),$('span',{},$('b',{class:'cal-ok',style:'position:static'},'✓'),'Scheduled and ready'),$('span',{},$('b',{class:'cal-no',style:'position:static'},'✗'),'Work needed'));
+const card=$('div',{class:'card wide t-meet'},$('h2',{},'Month overview'),$('div',{class:'mute',style:'font-size:13px;margin-bottom:6px'},'Events, campaigns, emails, workshops, public holidays and closures for this month and next. Not the class timetable.'),leg,
+$('div',{class:'cal-wrap'},month(y,m),month(m===11?y+1:y,(m+1)%12)),list);
+if(!edit)return card;
+if(calSel){const e=calSel;const k=CAL_KIND[e.kind]||CAL_KIND.event;
+const btn=(lab,st)=>$('button',{class:e.status===st?'':'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{post({action:'mark',key:e.key,status:st});calSel=null}},lab);
+card.append($('div',{class:'cal-sel'},$('div',{style:'font-weight:600'},e.title),$('div',{class:'mute',style:'font-size:13px'},k[0]+' · '+e.date+(e.end&&e.end!==e.date?' to '+e.end:'')+(e.time?' · '+e.time:'')+(e.src?' · from '+e.src:'')),e.note?$('div',{style:'font-size:13px'},e.note):null,
+$('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},btn('✓ Ready','ready'),btn('✗ Work needed','todo'),btn('No mark','none'),e.key.indexOf('c:')===0?$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(confirm('Remove this from the calendar?')){post({action:'remove',id:e.key.slice(2)});calSel=null}}},'Remove'):null)))}
+const f=(type,ph)=>$('input',{type:type,placeholder:ph||''});
+const d1=f('date'),d2=f('date'),ti=f('text','What is it?'),tm=f('text','Time (optional)'),no=f('text','Note (optional)');
+const ki=$('select',{},Object.keys(CAL_KIND).map(k=>$('option',{value:k},CAL_KIND[k][0])));
+const stt=$('select',{},$('option',{value:'todo'},'✗ Work needed'),$('option',{value:'ready'},'✓ Ready'),$('option',{value:''},'No mark'));
+card.append($('details',{class:'cal-form'},$('summary',{},'Add to the calendar'),$('div',{class:'r',style:'margin-top:8px'},ti,ki),$('div',{class:'r'},$('label',{class:'mute',style:'font-size:12px'},'Date',d1),$('label',{class:'mute',style:'font-size:12px'},'End date (optional)',d2),tm),$('div',{class:'r'},no,stt),
+$('button',{onclick:()=>{if(!ti.value.trim()||!d1.value){alert('Add what it is and a date');return}post({action:'add',title:ti.value,date:d1.value,end:d2.value,time:tm.value,note:no.value,kind:ki.value,status:stt.value})}},'Add')));
+return card}
+async function postCal(b){
+if(!getWho()){alert('Choose your name first (on the Staff to-do or Notice board)');return false}
+const r=await fetch('/api/calendar',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({who:getWho()},b))});
+if(!r.ok){let m='That did not save. Try again.';try{m=(await r.json()).error||m}catch(e){}alert(m);return false}
+const j=await r.json();D.calendar=j.calendar;render();return true;
+}
 async function postGR(b){
 if(!getWho()){alert('Choose your name first (on the Staff to-do or Notice board)');return false}
 const r=await fetch('/api/grassroots',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({who:getWho()},b))});
@@ -1647,7 +1717,7 @@ const m=v=>typeof v==='number'?(v<0?'-$':'$')+Math.abs(v).toLocaleString('en-AU'
 const R=[['Income',f.income],['Expenses',f.expenses],['Net profit',f.net],['Cash in the bank',f.cash],['Bills owing',f.payables],['Owed to us',f.receivables]].filter(r=>r[1]!=null);
 return $('div',{class:'card wide t-tasks'},$('h2',{},'Financials'+(f.period?' · '+f.period:'')),R.map(([k,v])=>$('div',{class:'row'},$('span',{},k),$('span',{style:'font-weight:600'+(k==='Net profit'&&v<0?';color:var(--bad)':'')},m(v)))),src('Xero',f.at));
 }
-const SECT={retention:'Member retention',members:'Members',todo:'Staff to-do',checklists:'Checklists',sales:'Sales',marketing:'Marketing',grassroots:'Grassroots',finance:'Financials',studio:'Studio today',links:'Useful links',history:'To-do history',meetings:'Meetings',recurring:'Recurring tasks'};
+const SECT={calendar:'Month overview',retention:'Member retention',members:'Members',todo:'Staff to-do',checklists:'Checklists',sales:'Sales',marketing:'Marketing',grassroots:'Grassroots',finance:'Financials',studio:'Studio today',links:'Useful links',history:'To-do history',meetings:'Meetings',recurring:'Recurring tasks'};
 function render(){
 const main=document.getElementById('main'),h=location.hash.slice(1),d=D;
 const k=SECT[h]?h:'';
@@ -1656,6 +1726,7 @@ document.body.classList.toggle('home',!k);
 if(!k){main.replaceChildren(...[appsCard(),glanceCard(),mNoticesCard()].filter(Boolean));return}
 const B=backBar(SECT[k]);
 const V={
+calendar:()=>[calCard(d.calendar,true,postCal)],
 members:()=>[memberListCard(),membersCard(d.summary),movementCard(d.summary)],
 todo:()=>[nlCard(),todoCard()],
 checklists:()=>[checklistCard()],
@@ -1956,7 +2027,7 @@ async function instrData(env, force) {
   content.i_etasks = await loadEduTasks(env);
   const todos = ((await getJSON(env, 'todos')) || []).filter((t) => t.shared);
   const names = [...new Set((sync.rows || []).flatMap((r) => [r.instructor, r.was].concat((r.offers || []).map((o) => o.name))).map((n) => String(n || '').split(/\s+/)[0]).filter((n) => n && n !== 'Anna'))].sort();
-  return { rosterLog: sync.log || [], state: sync.state || 'ok', at: sync.at, sheetUrlSet: sync.state !== 'nosheet', sheetError: sync.sheetError || null, crError: sync.crError || null, noStyle: !!sync.noStyle, crRange: sync.crRange || null, rows: cmp.rows, changes: cmp.changes, todos, content, names, crExtra: sync.state === 'nosheet' ? [] : crExtras(sync), crMap: (await getJSON(env, 'icrmap')) || { types: {}, trainers: {} }, icheck: (await getJSON(env, 'icheck')) || null };
+  return { rosterLog: sync.log || [], state: sync.state || 'ok', at: sync.at, sheetUrlSet: sync.state !== 'nosheet', sheetError: sync.sheetError || null, crError: sync.crError || null, noStyle: !!sync.noStyle, crRange: sync.crRange || null, rows: cmp.rows, changes: cmp.changes, todos, content, names, crExtra: sync.state === 'nosheet' ? [] : crExtras(sync), crMap: (await getJSON(env, 'icrmap')) || { types: {}, trainers: {} }, icheck: (await getJSON(env, 'icheck')) || null, calendar: await calendarView(env).catch(() => null) };
 }
 
 // Content kinds: [maxLength, required, type]
@@ -2416,7 +2487,7 @@ a{color:var(--accent);font-weight:500}details summary{cursor:pointer;color:var(-
 <main id="main"></main>
 <script>
 const $=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='class')e.className=v;else if(x.startsWith('on'))e.addEventListener(x.slice(2),v);else e.setAttribute(x,v)}for(const c of k.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e};
-const TABS=[['schedule','Schedule'],['changes','ClubReady changes'],['tasks','Tasks'],['education','Education'],['lead','Lead instructor'],['plans','Class plans'],['matrix','Exercise matrix'],['resources','Resources'],['avail','Availability'],['events','Events'],['clients','Client notes']];
+const TABS=[['schedule','Schedule'],['changes','ClubReady changes'],['tasks','Tasks'],['education','Education'],['lead','Lead instructor'],['plans','Class plans'],['matrix','Exercise matrix'],['resources','Resources'],['avail','Availability'],['calendar','Month overview'],['events','Events'],['clients','Client notes']];
 const fmtT=ms=>ms?new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisbane',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(ms)):'';
 const fmtDay=d=>d?new Intl.DateTimeFormat('en-AU',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'}).format(new Date(d+'T12:00:00Z')):'';
 const fmtShort=d=>d?new Intl.DateTimeFormat('en-AU',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'}).format(new Date(d+'T12:00:00Z')):'';
@@ -2425,6 +2496,68 @@ let D=null,curWho='',tab='schedule',mineOnly=false,clientFilter='',busy=false;
 const getWho=()=>{if(curWho)return curWho;try{return localStorage.getItem('sdwho')||''}catch(e){return ''}};
 const setWho=v=>{curWho=v;try{localStorage.setItem('sdwho',v)}catch(e){}};
 const C=k=>(D&&D.content&&D.content[k])||[];
+/* month calendar */
+let calSel=null;
+function calStyle(){if(document.getElementById('calcss'))return;const s=document.createElement('style');s.id='calcss';s.textContent=[
+'.cal-wrap{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}',
+'.cal-h{font-size:15px;font-weight:600;margin:0 0 8px}',
+'.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}',
+'.cal-w{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);text-align:center;padding:2px 0}',
+'.cal-c{min-height:84px;border:1px solid var(--line);border-radius:8px;padding:3px;display:flex;flex-direction:column;gap:2px;min-width:0;background:var(--card)}',
+'.cal-x{border:0;background:transparent}',
+'.cal-today{outline:2px solid var(--accent);outline-offset:-1px}',
+'.cal-closed{background:color-mix(in srgb,var(--bad) 8%,var(--card))}',
+'.cal-past{opacity:.55}',
+'.cal-d{font-size:11px;color:var(--mute);font-weight:500}',
+'.cal-e{position:relative;font-size:10.5px;line-height:1.25;border-left:3px solid;border-radius:4px;padding:2px 12px 2px 4px;background:color-mix(in srgb,var(--line) 45%,transparent);overflow:hidden;cursor:default;overflow-wrap:break-word;hyphens:auto}',
+'.cal-e.ed{cursor:pointer}.cal-e.sel{outline:2px solid var(--accent)}',
+'.cal-ok,.cal-no{position:absolute;top:1px;right:2px;font-size:9px;font-weight:700;line-height:1}',
+'.cal-ok{color:#2f8a4a}.cal-no{color:#c0392b}',
+'.cal-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin:4px 0 12px}',
+'.cal-leg span{display:inline-flex;align-items:center;gap:5px}',
+'.cal-dot{width:10px;height:10px;border-radius:3px;display:inline-block}',
+'.cal-form{display:grid;gap:8px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}',
+'.cal-form .r{display:flex;gap:8px;flex-wrap:wrap}.cal-form .r>*{flex:1;min-width:130px}',
+'.cal-sel{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}',
+'.cal-list{display:none}.cal-li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.cal-li .dt{min-width:86px;color:var(--mute);font-size:12px}.cal-li .cal-bar{flex:0 0 4px;width:4px;height:auto;align-self:stretch;border-radius:2px;margin:0}.cal-li .tx{flex:1;min-width:0}.cal-li .tx b{font-weight:500}.cal-mo{font-weight:600;font-size:14px;margin:12px 0 2px}',
+'@media (max-width:640px){.cal-wrap{display:none}.cal-list{display:block}}'].join('');document.head.append(s)}
+const CAL_KIND={holiday:['Public holiday','#B0701F'],closed:['Studio closed','#A33A2E'],event:['Event','#5C8CC9'],workshop:['Workshop','#3E8A87'],campaign:['Campaign','#8C6BB1'],email:['Email','#4A78B5'],social:['Social post','#4F9FB0'],reminder:['Reminder','#7C93AD']};
+function calCard(cal,edit,post){
+calStyle();
+const items=(cal&&cal.items)||[];
+const now=new Date(Date.now()+10*3600e3);const today=now.toISOString().slice(0,10);
+const pad=n=>(n<10?'0':'')+n;
+const chip=(e,ds)=>{const k=CAL_KIND[e.kind]||CAL_KIND.event;
+const mark=e.status==='ready'?$('span',{class:'cal-ok',title:'Scheduled and ready'},'✓'):(e.status==='todo'?$('span',{class:'cal-no',title:'Work needed'},'✗'):null);
+const el=$('div',{class:'cal-e'+(edit?' ed':'')+(calSel&&calSel.key===e.key?' sel':''),style:'border-left-color:'+k[1],title:k[0]+': '+e.title+(e.note?'. '+e.note:'')},(e.time&&ds===e.date?e.time+' ':'')+e.title,mark);
+if(edit)el.addEventListener('click',()=>{calSel=(calSel&&calSel.key===e.key)?null:e;render()});return el};
+const month=(yy,mm)=>{const first=new Date(Date.UTC(yy,mm,1));const days=new Date(Date.UTC(yy,mm+1,0)).getUTCDate();const lead=(first.getUTCDay()+6)%7;const cells=[];
+for(let i=0;i<lead;i++)cells.push($('div',{class:'cal-c cal-x'}));
+for(let d=1;d<=days;d++){const ds=yy+'-'+pad(mm+1)+'-'+pad(d);const evs=items.filter(e=>e.date<=ds&&(e.end||e.date)>=ds);
+cells.push($('div',{class:'cal-c'+(ds===today?' cal-today':'')+(ds<today?' cal-past':'')+(evs.some(e=>e.kind==='closed')?' cal-closed':'')},$('div',{class:'cal-d'},String(d)),evs.map(e=>chip(e,ds))))}
+const name=first.toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'UTC'});
+return $('div',{},$('h3',{class:'cal-h'},name),$('div',{class:'cal-g'},['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(w=>$('div',{class:'cal-w'},w)),cells))};
+const y=now.getUTCFullYear(),m=now.getUTCMonth();
+const fmtD=ds=>new Date(ds+'T00:00:00Z').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+const list=$('div',{class:'cal-list'});let lastMo='';
+for(const e of items){const mo=new Date(e.date+'T00:00:00Z').toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'UTC'});if(mo!==lastMo){list.append($('div',{class:'cal-mo'},mo));lastMo=mo}const k=CAL_KIND[e.kind]||CAL_KIND.event;
+const li=$('div',{class:'cal-li'+(e.date<today&&(e.end||e.date)<today?' cal-past':'')},$('span',{class:'cal-bar',style:'background:'+k[1]}),$('span',{class:'dt'},fmtD(e.date)+(e.end&&e.end!==e.date?' to '+fmtD(e.end):'')),$('span',{class:'tx'},$('b',{},e.title),e.time?' · '+e.time:'',$('div',{class:'mute',style:'font-size:12px'},k[0])),e.status==='ready'?$('b',{class:'cal-ok',style:'position:static;font-size:12px'},'✓'):(e.status==='todo'?$('b',{class:'cal-no',style:'position:static;font-size:12px'},'✗'):null));
+if(edit)li.addEventListener('click',()=>{calSel=(calSel&&calSel.key===e.key)?null:e;render()});list.append(li)}
+const leg=$('div',{class:'cal-leg'},Object.keys(CAL_KIND).map(k=>$('span',{},$('span',{class:'cal-dot',style:'background:'+CAL_KIND[k][1]}),CAL_KIND[k][0])),$('span',{},$('b',{class:'cal-ok',style:'position:static'},'✓'),'Scheduled and ready'),$('span',{},$('b',{class:'cal-no',style:'position:static'},'✗'),'Work needed'));
+const card=$('div',{class:'card wide t-meet'},$('h2',{},'Month overview'),$('div',{class:'mute',style:'font-size:13px;margin-bottom:6px'},'Events, campaigns, emails, workshops, public holidays and closures for this month and next. Not the class timetable.'),leg,
+$('div',{class:'cal-wrap'},month(y,m),month(m===11?y+1:y,(m+1)%12)),list);
+if(!edit)return card;
+if(calSel){const e=calSel;const k=CAL_KIND[e.kind]||CAL_KIND.event;
+const btn=(lab,st)=>$('button',{class:e.status===st?'':'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{post({action:'mark',key:e.key,status:st});calSel=null}},lab);
+card.append($('div',{class:'cal-sel'},$('div',{style:'font-weight:600'},e.title),$('div',{class:'mute',style:'font-size:13px'},k[0]+' · '+e.date+(e.end&&e.end!==e.date?' to '+e.end:'')+(e.time?' · '+e.time:'')+(e.src?' · from '+e.src:'')),e.note?$('div',{style:'font-size:13px'},e.note):null,
+$('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},btn('✓ Ready','ready'),btn('✗ Work needed','todo'),btn('No mark','none'),e.key.indexOf('c:')===0?$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(confirm('Remove this from the calendar?')){post({action:'remove',id:e.key.slice(2)});calSel=null}}},'Remove'):null)))}
+const f=(type,ph)=>$('input',{type:type,placeholder:ph||''});
+const d1=f('date'),d2=f('date'),ti=f('text','What is it?'),tm=f('text','Time (optional)'),no=f('text','Note (optional)');
+const ki=$('select',{},Object.keys(CAL_KIND).map(k=>$('option',{value:k},CAL_KIND[k][0])));
+const stt=$('select',{},$('option',{value:'todo'},'✗ Work needed'),$('option',{value:'ready'},'✓ Ready'),$('option',{value:''},'No mark'));
+card.append($('details',{class:'cal-form'},$('summary',{},'Add to the calendar'),$('div',{class:'r',style:'margin-top:8px'},ti,ki),$('div',{class:'r'},$('label',{class:'mute',style:'font-size:12px'},'Date',d1),$('label',{class:'mute',style:'font-size:12px'},'End date (optional)',d2),tm),$('div',{class:'r'},no,stt),
+$('button',{onclick:()=>{if(!ti.value.trim()||!d1.value){alert('Add what it is and a date');return}post({action:'add',title:ti.value,date:d1.value,end:d2.value,time:tm.value,note:no.value,kind:ki.value,status:stt.value})}},'Add')));
+return card}
 async function api(path,b){
   const r=await fetch(path,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({who:getWho()},b))}:undefined);
   if(r.status===401){location.reload();return null}
@@ -2932,7 +3065,7 @@ function render(){
   const m=document.getElementById('main');m.replaceChildren();
   if(!D)return;
   const nt=noticesBoard();if(nt)m.append(nt);const nb=noticeboard();if(nb)m.append(nb);
-  ({schedule:scheduleTab,changes:changesTab,tasks:tasksTab,education:educationTab,lead:leadTab,avail:availTab,plans:plansTab,matrix:matrixTab,resources:resourcesTab,events:eventsTab,clients:clientsTab}[tab]||scheduleTab)(m);
+  ({schedule:scheduleTab,changes:changesTab,tasks:tasksTab,education:educationTab,lead:leadTab,avail:availTab,plans:plansTab,matrix:matrixTab,resources:resourcesTab,events:eventsTab,clients:clientsTab,calendar:m=>m.append(calCard(D.calendar,false))}[tab]||scheduleTab)(m);
   document.getElementById('status').textContent='ClubReady checked '+fmtT(D.at)}
 function fromHash(){const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))tab=h}
 window.addEventListener('hashchange',()=>{fromHash();render()});
@@ -3186,6 +3319,56 @@ async function handleLoyalty(request, env) {
 
 const DEFAULT_WORKSHOPS = [{"id": "ws-2027-01", "at": 0, "by": "Claude", "name": "Find Your Core", "what": "Foundations: where your centre is and how to switch it on", "date": "2027-01-16", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-02", "at": 0, "by": "Claude", "name": "Pilates for a Happy Back", "what": "Back care: neutral spine, gentle strength, moving with confidence", "date": "2027-02-20", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-03", "at": 0, "by": "Claude", "name": "Level Up: Ready for 1.5?", "what": "Level up workshop: what changes at 1.5 and how to know you're ready", "date": "2027-03-20", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-04", "at": 0, "by": "Claude", "name": "Ankles and Feet", "what": "Ankle mobility, foot strength, toe alignment and grip socks", "date": "2027-04-17", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-05", "at": 0, "by": "Claude", "name": "Restore: Myofascial Release", "what": "How Restore works on the equipment and how to use it between classes", "date": "2027-05-15", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-06", "at": 0, "by": "Claude", "name": "Hips and Posture", "what": "Hip mobility and posture for desk-bound bodies", "date": "2027-06-19", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-07", "at": 0, "by": "Claude", "name": "Level Up: Ready for Level 2?", "what": "Level up workshop: Evolution skills, springs and transitions", "date": "2027-07-17", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-08", "at": 0, "by": "Claude", "name": "Shoulders and Upper Back", "what": "Shoulder stability, upper back strength and spinal extension", "date": "2027-08-21", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-09", "at": 0, "by": "Claude", "name": "Spring Tension Explained", "what": "Heavy vs light springs: when to go up, when to go down, and why", "date": "2027-09-18", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-10", "at": 0, "by": "Claude", "name": "Balance and Strength for Every Age", "what": "Standing work on the springboard and chair for balance", "date": "2027-10-16", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-11", "at": 0, "by": "Claude", "name": "Breathing and Stress", "what": "Breath, the nervous system and switching off", "date": "2027-11-20", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}, {"id": "ws-2027-12", "at": 0, "by": "Claude", "name": "Level Up: Mastery Taster", "what": "Level 2.5 skills taster plus a year-in-review member celebration", "date": "2027-12-18", "time": "12:00pm", "owner": "Nichola", "status": "Proposed"}];
 
+// ---------- month calendar: events, campaigns, emails, workshops, holidays and closures ----------
+// One overview for the team and instructors. Stored items live in KV 'calendar' ({events, marks});
+// workshops and grassroots events come from 'grassroots', studio events from the instructors' 'i_events',
+// and Queensland public holidays from the list below (qld.gov.au, checked 9 Dec 2026).
+// marks[key] = 'ready' | 'todo' | 'none' overrides the tick or cross on any item.
+const QLD_HOLIDAYS = [['2026-12-24', 'Christmas Eve (holiday from 6pm)'], ['2026-12-25', 'Christmas Day'], ['2026-12-26', 'Boxing Day'], ['2026-12-28', 'Boxing Day holiday'],
+  ['2027-01-01', "New Year's Day"], ['2027-01-26', 'Australia Day'], ['2027-03-26', 'Good Friday'], ['2027-03-27', 'Day after Good Friday'], ['2027-03-28', 'Easter Sunday'], ['2027-03-29', 'Easter Monday'],
+  ['2027-04-26', 'Anzac Day'], ['2027-05-03', 'Labour Day'], ['2027-10-04', "King's Birthday"], ['2027-12-24', 'Christmas Eve (holiday from 6pm)'], ['2027-12-25', 'Christmas Day'], ['2027-12-26', 'Boxing Day'], ['2027-12-27', 'Christmas Day holiday'], ['2027-12-28', 'Boxing Day holiday']];
+const CAL_KINDS = ['holiday', 'closed', 'event', 'workshop', 'campaign', 'email', 'social', 'reminder'];
+async function calendarView(env) {
+  const C = (await getJSON(env, 'calendar')) || { events: [], marks: {} };
+  const gr = (await getJSON(env, 'grassroots')) || {};
+  const iev = (await getJSON(env, 'i_events')) || [];
+  const today = aestDate(Date.now());
+  const y = +today.slice(0, 4), m = +today.slice(5, 7);
+  const from = today.slice(0, 7) + '-01';
+  const to = new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
+  const items = [];
+  for (const [d, t] of QLD_HOLIDAYS) items.push({ key: 'h:' + d, date: d, title: t, kind: 'holiday', src: 'Queensland public holidays' });
+  for (const e of C.events || []) items.push({ key: 'c:' + e.id, date: e.date, end: e.end || '', time: e.time || '', title: e.title, kind: e.kind, status: e.status || '', note: e.note || '', src: 'Calendar' });
+  const ws = Array.isArray(gr.workshops) ? gr.workshops : DEFAULT_WORKSHOPS;
+  for (const w of ws) if (/^\d{4}-\d{2}-\d{2}$/.test(w.date || '')) items.push({ key: 'w:' + w.id, date: w.date, time: w.time || '', title: (w.name || 'Workshop'), kind: 'workshop', status: /confirm|booked|ready|scheduled|live/i.test(w.status || '') ? 'ready' : 'todo', note: [w.what, w.status ? 'Status: ' + w.status : ''].filter(Boolean).join('. '), src: 'Retention / Grassroots workshops' });
+  for (const g of Array.isArray(gr.events) ? gr.events : []) if (/^\d{4}-\d{2}-\d{2}$/.test(g.date || '')) items.push({ key: 'g:' + g.id, date: g.date, title: g.name || 'Grassroots event', kind: 'event', note: g.notes || '', src: 'Grassroots events' });
+  for (const e of Array.isArray(iev) ? iev : []) if (/^\d{4}-\d{2}-\d{2}$/.test(e.date || '')) items.push({ key: 'i:' + e.id, date: e.date, time: e.time || '', title: e.title, kind: 'event', note: e.details || '', src: 'Instructor events' });
+  const marks = C.marks || {};
+  for (const it of items) { const mk = marks[it.key]; if (mk) it.status = mk === 'none' ? '' : mk; }
+  return { from, to, items: items.filter((it) => (it.end || it.date) >= from && it.date <= to).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))) };
+}
+async function handleCalendar(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const who = cleanWho(body);
+  const C = (await getJSON(env, 'calendar')) || { events: [], marks: {} };
+  C.events = C.events || []; C.marks = C.marks || {};
+  const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+  if (body.action === 'add') {
+    const title = String(body.title || '').trim().slice(0, 140);
+    if (!title || !isDate(body.date)) return Response.json({ error: 'Add what it is and a date' }, { status: 400 });
+    C.events.push({ id: crypto.randomUUID(), date: body.date, end: isDate(body.end) && body.end > body.date ? body.end : '', time: String(body.time || '').trim().slice(0, 40), title, kind: CAL_KINDS.includes(body.kind) ? body.kind : 'event', status: ['ready', 'todo'].includes(body.status) ? body.status : '', note: String(body.note || '').trim().slice(0, 400), by: who || 'Someone', at: Date.now() });
+  } else if (body.action === 'remove') {
+    C.events = C.events.filter((e) => e.id !== String(body.id || ''));
+  } else if (body.action === 'mark') {
+    const key = String(body.key || '').slice(0, 80);
+    if (!key || !['ready', 'todo', 'none'].includes(body.status)) return Response.json({ error: 'Unknown mark' }, { status: 400 });
+    C.marks[key] = body.status;
+  } else return Response.json({ error: 'Unknown action' }, { status: 400 });
+  C.events = C.events.filter((e) => (e.end || e.date) >= aestDate(Date.now() - 400 * DAY)).slice(-500);
+  await putJSON(env, 'calendar', C);
+  return Response.json({ ok: true, calendar: await calendarView(env) });
+}
+
 // ---------- routes ----------
 
 export default {
@@ -3224,7 +3407,7 @@ export default {
       const [memberlist, grassroots, mnotices, finance] = await Promise.all(['memberlist', 'grassroots', 'mnotices', 'finance'].map((k) => getJSON(env, k)));
 const gr = grassroots || {}; if (!Array.isArray(gr.workshops)) gr.workshops = DEFAULT_WORKSHOPS;
       const loyalty = await loyaltyView(env, memberlist).catch(() => null);
-return Response.json({ nlideas: (await getJSON(env, 'nlideas')) || [], loyalty, memberlist, grassroots: gr, mnotices: Array.isArray(mnotices) ? mnotices : [], finance, summary, classes, todos: todos || [], todolog: todolog || [], laze: laze || null, meetings: Array.isArray(meetings) ? meetings : [], recurring: Array.isArray(recurring) ? recurring : [], checklist: await loadChecklist(env), checks: checks || {}, links: Array.isArray(links) ? links : DEFAULT_LINKS, meta: meta || {}, job: job ? { phase: job.phase, page: job.page, idx: job.idx, total: job.cands ? job.cands.length : 0, errors: job.errors || 0 } : null }, { headers: { 'cache-control': 'no-store' } });
+return Response.json({ calendar: await calendarView(env).catch(() => null), nlideas: (await getJSON(env, 'nlideas')) || [], loyalty, memberlist, grassroots: gr, mnotices: Array.isArray(mnotices) ? mnotices : [], finance, summary, classes, todos: todos || [], todolog: todolog || [], laze: laze || null, meetings: Array.isArray(meetings) ? meetings : [], recurring: Array.isArray(recurring) ? recurring : [], checklist: await loadChecklist(env), checks: checks || {}, links: Array.isArray(links) ? links : DEFAULT_LINKS, meta: meta || {}, job: job ? { phase: job.phase, page: job.page, idx: job.idx, total: job.cands ? job.cands.length : 0, errors: job.errors || 0 } : null }, { headers: { 'cache-control': 'no-store' } });
     }
     if (url.pathname === '/api/tidy' && request.method === 'POST') return handleTidy(request, env)
     if (url.pathname === '/api/todos' && request.method === 'POST') return handleTodos(request, env);
@@ -3232,6 +3415,7 @@ return Response.json({ nlideas: (await getJSON(env, 'nlideas')) || [], loyalty, 
 if (url.pathname === '/api/grassroots' && request.method === 'POST') return handleGrassroots(request, env);
 if (url.pathname === '/api/loyalty' && request.method === 'POST') return handleLoyalty(request, env);
 if (url.pathname === '/api/mnotices' && request.method === 'POST') return handleMNotices(request, env);
+if (url.pathname === '/api/calendar' && request.method === 'POST') return handleCalendar(request, env);
     if (url.pathname === '/api/links' && request.method === 'POST') return handleLinks(request, env);
     if (url.pathname === '/api/meetings' && request.method === 'POST') return handleMeetings(request, env);
     if (url.pathname === '/api/recurring' && request.method === 'POST') return handleRecurring(request, env);
