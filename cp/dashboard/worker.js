@@ -1541,7 +1541,7 @@ partners:{title:'🤝 Local partners',main:'name',fields:[['name','Business','te
 events:{title:'🎪 Community events',main:'name',fields:[['name','Event','text'],['date','Date','date'],['owner','Who','select',OWN_NAMES],['outcome','Leads or outcome','text'],['notes','Notes','text']]},
 outreach:{title:'📍 Outreach log',main:'what',fields:[['date','Date','date'],['owner','Who','select',OWN_NAMES],['what','What we did','text'],['leads','Leads','number']]},
 ideas:{title:'💡 Ideas board',main:'idea',fields:[['idea','Idea','text'],['owner','Who','select',OWN_NAMES],['status','Status','select',['Idea','Trying','Done','Parked']]]},
-workshops:{title:'📅 Workshop calendar (12 months)',main:'name',fields:[['name','Workshop','text'],['date','Date','date'],['time','Time','text'],['what','What it covers','text'],['owner','Who','select',OWN_NAMES],['status','Status','select',['Proposed','Confirmed','Done','Moved']],['notes','Notes','text']]}};
+workshops:{title:'📅 Workshop calendar (12 months)',main:'name',fields:[['name','Workshop','text'],['date','Date','date'],['time','Time','text'],['what','What it covers','text'],['owner','Who','select',OWN_NAMES],['status','Status','select',['Proposed','Approved','Confirmed','Done','Moved']],['notes','Notes','text']]}};
 /* month calendar */
 let calSel=null;
 function calStyle(){if(document.getElementById('calcss'))return;const s=document.createElement('style');s.id='calcss';s.textContent=[
@@ -1565,8 +1565,12 @@ function calStyle(){if(document.getElementById('calcss'))return;const s=document
 '.cal-form{display:grid;gap:8px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}',
 '.cal-form .r{display:flex;gap:8px;flex-wrap:wrap}.cal-form .r>*{flex:1;min-width:130px}',
 '.cal-sel{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}',
+'.cal-over{outline:2px dashed var(--accent);outline-offset:-2px}.cal-e[draggable=true]{cursor:grab}.cal-ws{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.cal-wsr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}.cal-wsr:last-child{border-bottom:0}.cal-wsr .nm{flex:1 1 220px;min-width:0}.cal-wsr .ac{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
 '.cal-list{display:none}.cal-li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.cal-li .dt{min-width:86px;color:var(--mute);font-size:12px}.cal-li .cal-bar{flex:0 0 4px;width:4px;height:auto;align-self:stretch;border-radius:2px;margin:0}.cal-li .tx{flex:1;min-width:0}.cal-li .tx b{font-weight:500}.cal-mo{font-weight:600;font-size:14px;margin:12px 0 2px}',
 '@media (max-width:640px){.cal-wrap{display:none}.cal-list{display:block}}'].join('');document.head.append(s)}
+const calMov=e=>/^[cwi]:/.test(e.key);
+const CAL_WSE={requested:'Claude is building the email',preview:'Email preview ready for your approval',changes:'Changes requested, Claude is updating the email',approved:'Email approved, Claude is scheduling it',scheduled:'Email scheduled in Digital Stack',sent:'Email sent'};
+const CAL_AUD={members:'Active members',prospects:'Prospects',both:'Members and prospects'};
 const CAL_KIND={holiday:['Public holiday','#B0701F'],closed:['Studio closed','#A33A2E'],event:['Event','#5C8CC9'],workshop:['Workshop','#3E8A87'],campaign:['Campaign','#8C6BB1'],email:['Email','#4A78B5'],social:['Social post','#4F9FB0'],reminder:['Reminder','#7C93AD']};
 function calCard(cal,edit,post){
 calStyle();
@@ -1576,11 +1580,13 @@ const pad=n=>(n<10?'0':'')+n;
 const chip=(e,ds)=>{const k=CAL_KIND[e.kind]||CAL_KIND.event;
 const mark=e.status==='ready'?$('span',{class:'cal-ok',title:'Scheduled and ready'},'✓'):(e.status==='todo'?$('span',{class:'cal-no',title:'Work needed'},'✗'):null);
 const el=$('div',{class:'cal-e'+(edit?' ed':'')+(calSel&&calSel.key===e.key?' sel':''),style:'border-left-color:'+k[1],title:k[0]+': '+e.title+(e.note?'. '+e.note:'')},(e.time&&ds===e.date?e.time+' ':'')+e.title,mark);
-if(edit)el.addEventListener('click',()=>{calSel=(calSel&&calSel.key===e.key)?null:e;render()});return el};
+if(edit){el.addEventListener('click',()=>{calSel=(calSel&&calSel.key===e.key)?null:e;render()});if(calMov(e)){el.setAttribute('draggable','true');el.addEventListener('dragstart',ev=>{ev.dataTransfer.setData('text/plain',e.key);ev.dataTransfer.effectAllowed='move'})}}return el};
 const month=(yy,mm)=>{const first=new Date(Date.UTC(yy,mm,1));const days=new Date(Date.UTC(yy,mm+1,0)).getUTCDate();const lead=(first.getUTCDay()+6)%7;const cells=[];
 for(let i=0;i<lead;i++)cells.push($('div',{class:'cal-c cal-x'}));
 for(let d=1;d<=days;d++){const ds=yy+'-'+pad(mm+1)+'-'+pad(d);const evs=items.filter(e=>e.date<=ds&&(e.end||e.date)>=ds);
-cells.push($('div',{class:'cal-c'+(ds===today?' cal-today':'')+(ds<today?' cal-past':'')+(evs.some(e=>e.kind==='closed')?' cal-closed':'')},$('div',{class:'cal-d'},String(d)),evs.map(e=>chip(e,ds))))}
+const cc=$('div',{class:'cal-c'+(ds===today?' cal-today':'')+(ds<today?' cal-past':'')+(evs.some(e=>e.kind==='closed')?' cal-closed':'')},$('div',{class:'cal-d'},String(d)),evs.map(e=>chip(e,ds)));
+if(edit){cc.addEventListener('dragover',ev=>{ev.preventDefault();cc.classList.add('cal-over')});cc.addEventListener('dragleave',()=>cc.classList.remove('cal-over'));cc.addEventListener('drop',ev=>{ev.preventDefault();cc.classList.remove('cal-over');const k=ev.dataTransfer.getData('text/plain');const it=items.find(x=>x.key===k);if(it&&it.date!==ds){calSel=null;post({action:'move',key:k,date:ds})}})}
+cells.push(cc)}
 const name=first.toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'UTC'});
 return $('div',{},$('h3',{class:'cal-h'},name),$('div',{class:'cal-g'},['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(w=>$('div',{class:'cal-w'},w)),cells))};
 const y=now.getUTCFullYear(),m=now.getUTCMonth();
@@ -1596,7 +1602,24 @@ if(!edit)return card;
 if(calSel){const e=calSel;const k=CAL_KIND[e.kind]||CAL_KIND.event;
 const btn=(lab,st)=>$('button',{class:e.status===st?'':'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{post({action:'mark',key:e.key,status:st});calSel=null}},lab);
 card.append($('div',{class:'cal-sel'},$('div',{style:'font-weight:600'},e.title),$('div',{class:'mute',style:'font-size:13px'},k[0]+' · '+e.date+(e.end&&e.end!==e.date?' to '+e.end:'')+(e.time?' · '+e.time:'')+(e.src?' · from '+e.src:'')),e.note?$('div',{style:'font-size:13px'},e.note):null,
-$('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},btn('✓ Ready','ready'),btn('✗ Work needed','todo'),btn('No mark','none'),e.key.indexOf('c:')===0?$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(confirm('Remove this from the calendar?')){post({action:'remove',id:e.key.slice(2)});calSel=null}}},'Remove'):null)))}
+$('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},btn('✓ Ready','ready'),btn('✗ Work needed','todo'),btn('No mark','none'),e.key.indexOf('c:')===0?$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(confirm('Remove this from the calendar?')){post({action:'remove',id:e.key.slice(2)});calSel=null}}},'Remove'):null),
+calMov(e)?(()=>{const mv=$('input',{type:'date',value:e.date});return $('div',{style:'display:flex;gap:6px;align-items:center;flex-wrap:wrap'},$('span',{class:'mute',style:'font-size:13px'},'Move to'),mv,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(mv.value&&mv.value!==e.date){calSel=null;post({action:'move',key:e.key,date:mv.value})}}},'Move'),$('span',{class:'mute',style:'font-size:12px'},'or drag it to another day'))})():null))}
+const WS=(typeof D!=='undefined'&&D&&D.grassroots&&Array.isArray(D.grassroots.workshops))?D.grassroots.workshops.filter(w=>w.date&&w.date>=today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4):[];
+if(WS.length){const fmtW=ds=>new Date(ds+'T00:00:00Z').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+card.append($('div',{class:'cal-ws',id:'ws-approvals'},$('h2',{},'Workshop approvals'),$('div',{class:'mute',style:'font-size:13px;margin-bottom:4px'},'Drag a workshop to another day on the calendar to move it. Approve it here and Claude builds the email advertising it, for you to approve before it goes out.'),
+WS.map(w=>{const ap=/approved|confirm/i.test(w.status||'')&&w.email;const em=w.email;
+const head=$('div',{class:'nm'},$('div',{style:'font-weight:600'},w.name||'Workshop'),$('div',{class:'mute',style:'font-size:13px'},fmtW(w.date)+(w.time?' · '+w.time:'')+(w.what?' · '+w.what:'')),
+ap?$('div',{style:'font-size:13px;margin-top:2px'},$('b',{class:em.status==='scheduled'||em.status==='sent'?'cal-ok':'cal-no',style:'position:static;font-size:12px;margin-right:4px'},em.status==='scheduled'||em.status==='sent'?'✓':'✗'),'Approved'+(w.approvedBy?' by '+w.approvedBy:'')+'. '+(CAL_AUD[em.audience]||em.audience)+': '+(CAL_WSE[em.status]||em.status)+(em.sendAt?' ('+em.sendAt+')':'')+(em.note?'. '+em.note:'')):null);
+if(ap&&em.status==='preview'){const nt=$('input',{type:'text',placeholder:'What should change?'});
+return $('div',{class:'cal-wsr',style:'align-items:flex-start'},$('div',{class:'nm'},head,em.subject?$('div',{style:'font-size:13px;margin-top:6px'},'Subject: '+em.subject):null,
+$('a',{href:'/api/wsimg?id='+encodeURIComponent(w.id)+'&v='+em.img,target:'_blank',rel:'noopener'},$('img',{src:'/api/wsimg?id='+encodeURIComponent(w.id)+'&v='+em.img,alt:'Email preview',style:'display:block;width:180px;max-width:100%;margin-top:8px;border:1px solid var(--line);border-radius:6px'}))),
+$('div',{class:'ac',style:'flex-direction:column;align-items:stretch;min-width:200px'},$('button',{style:'padding:6px 12px;font-size:13px',onclick:()=>post({action:'emailapprove',id:w.id})},'Approve email'),nt,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(!nt.value.trim()){alert('Say what should change');return}post({action:'emailchanges',id:w.id,note:nt.value})}},'Ask for changes')))}
+if(ap){const up=$('input',{type:'file',accept:'image/jpeg',id:'wsup-'+w.id,style:'font-size:12px;max-width:220px'}),sj=$('input',{type:'text',id:'wssub-'+w.id,placeholder:'Subject'}),sa=$('input',{type:'text',id:'wssend-'+w.id,placeholder:'Send time'});
+up.addEventListener('change',async()=>{const fl=up.files&&up.files[0];if(!fl)return;const r=await fetch('/api/wspreview?id='+encodeURIComponent(w.id)+'&subject='+encodeURIComponent(sj.value)+'&sendAt='+encodeURIComponent(sa.value),{method:'POST',headers:{'content-type':'image/jpeg'},body:fl});const j=await r.json().catch(()=>({}));if(!r.ok){alert(j.error||'Upload failed');return}D.calendar=j.calendar;D.grassroots=j.grassroots;render()});
+const box=['requested','changes'].includes(em.status)?$('details',{style:'font-size:12px'},$('summary',{class:'mute'},'Attach the email preview'),$('div',{style:'display:grid;gap:6px;margin-top:6px'},sj,sa,up)):null;
+return $('div',{class:'cal-wsr'},head,$('div',{class:'ac',style:'flex-direction:column;align-items:flex-end'},em.changes&&em.status==='changes'?$('div',{class:'mute',style:'font-size:12px;max-width:260px'},'Asked for: '+em.changes):null,box,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(confirm('Undo the approval for '+(w.name||'this workshop')+'?'))post({action:'unapprove',id:w.id})}},'Undo approval')))}
+const au=$('select',{},$('option',{value:'members'},'Email active members'),$('option',{value:'prospects'},'Email prospects'),$('option',{value:'both'},'Email both'));
+return $('div',{class:'cal-wsr'},head,$('div',{class:'ac'},au,$('button',{style:'padding:6px 12px;font-size:13px',onclick:()=>post({action:'approve',id:w.id,audience:au.value})},'Approve and create email')))})))}
 const f=(type,ph)=>$('input',{type:type,placeholder:ph||''});
 const d1=f('date'),d2=f('date'),ti=f('text','What is it?'),tm=f('text','Time (optional)'),no=f('text','Note (optional)');
 const ki=$('select',{},Object.keys(CAL_KIND).map(k=>$('option',{value:k},CAL_KIND[k][0])));
@@ -1608,7 +1631,7 @@ async function postCal(b){
 if(!getWho()){alert('Choose your name first (on the Staff to-do or Notice board)');return false}
 const r=await fetch('/api/calendar',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({who:getWho()},b))});
 if(!r.ok){let m='That did not save. Try again.';try{m=(await r.json()).error||m}catch(e){}alert(m);return false}
-const j=await r.json();D.calendar=j.calendar;render();return true;
+const j=await r.json();D.calendar=j.calendar;if(j.grassroots)D.grassroots=j.grassroots;render();return true;
 }
 async function postGR(b){
 if(!getWho()){alert('Choose your name first (on the Staff to-do or Notice board)');return false}
@@ -2519,8 +2542,12 @@ function calStyle(){if(document.getElementById('calcss'))return;const s=document
 '.cal-form{display:grid;gap:8px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}',
 '.cal-form .r{display:flex;gap:8px;flex-wrap:wrap}.cal-form .r>*{flex:1;min-width:130px}',
 '.cal-sel{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}',
+'.cal-over{outline:2px dashed var(--accent);outline-offset:-2px}.cal-e[draggable=true]{cursor:grab}.cal-ws{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.cal-wsr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}.cal-wsr:last-child{border-bottom:0}.cal-wsr .nm{flex:1 1 220px;min-width:0}.cal-wsr .ac{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
 '.cal-list{display:none}.cal-li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.cal-li .dt{min-width:86px;color:var(--mute);font-size:12px}.cal-li .cal-bar{flex:0 0 4px;width:4px;height:auto;align-self:stretch;border-radius:2px;margin:0}.cal-li .tx{flex:1;min-width:0}.cal-li .tx b{font-weight:500}.cal-mo{font-weight:600;font-size:14px;margin:12px 0 2px}',
 '@media (max-width:640px){.cal-wrap{display:none}.cal-list{display:block}}'].join('');document.head.append(s)}
+const calMov=e=>/^[cwi]:/.test(e.key);
+const CAL_WSE={requested:'Claude is building the email',preview:'Email preview ready for your approval',changes:'Changes requested, Claude is updating the email',approved:'Email approved, Claude is scheduling it',scheduled:'Email scheduled in Digital Stack',sent:'Email sent'};
+const CAL_AUD={members:'Active members',prospects:'Prospects',both:'Members and prospects'};
 const CAL_KIND={holiday:['Public holiday','#B0701F'],closed:['Studio closed','#A33A2E'],event:['Event','#5C8CC9'],workshop:['Workshop','#3E8A87'],campaign:['Campaign','#8C6BB1'],email:['Email','#4A78B5'],social:['Social post','#4F9FB0'],reminder:['Reminder','#7C93AD']};
 function calCard(cal,edit,post){
 calStyle();
@@ -2530,11 +2557,13 @@ const pad=n=>(n<10?'0':'')+n;
 const chip=(e,ds)=>{const k=CAL_KIND[e.kind]||CAL_KIND.event;
 const mark=e.status==='ready'?$('span',{class:'cal-ok',title:'Scheduled and ready'},'✓'):(e.status==='todo'?$('span',{class:'cal-no',title:'Work needed'},'✗'):null);
 const el=$('div',{class:'cal-e'+(edit?' ed':'')+(calSel&&calSel.key===e.key?' sel':''),style:'border-left-color:'+k[1],title:k[0]+': '+e.title+(e.note?'. '+e.note:'')},(e.time&&ds===e.date?e.time+' ':'')+e.title,mark);
-if(edit)el.addEventListener('click',()=>{calSel=(calSel&&calSel.key===e.key)?null:e;render()});return el};
+if(edit){el.addEventListener('click',()=>{calSel=(calSel&&calSel.key===e.key)?null:e;render()});if(calMov(e)){el.setAttribute('draggable','true');el.addEventListener('dragstart',ev=>{ev.dataTransfer.setData('text/plain',e.key);ev.dataTransfer.effectAllowed='move'})}}return el};
 const month=(yy,mm)=>{const first=new Date(Date.UTC(yy,mm,1));const days=new Date(Date.UTC(yy,mm+1,0)).getUTCDate();const lead=(first.getUTCDay()+6)%7;const cells=[];
 for(let i=0;i<lead;i++)cells.push($('div',{class:'cal-c cal-x'}));
 for(let d=1;d<=days;d++){const ds=yy+'-'+pad(mm+1)+'-'+pad(d);const evs=items.filter(e=>e.date<=ds&&(e.end||e.date)>=ds);
-cells.push($('div',{class:'cal-c'+(ds===today?' cal-today':'')+(ds<today?' cal-past':'')+(evs.some(e=>e.kind==='closed')?' cal-closed':'')},$('div',{class:'cal-d'},String(d)),evs.map(e=>chip(e,ds))))}
+const cc=$('div',{class:'cal-c'+(ds===today?' cal-today':'')+(ds<today?' cal-past':'')+(evs.some(e=>e.kind==='closed')?' cal-closed':'')},$('div',{class:'cal-d'},String(d)),evs.map(e=>chip(e,ds)));
+if(edit){cc.addEventListener('dragover',ev=>{ev.preventDefault();cc.classList.add('cal-over')});cc.addEventListener('dragleave',()=>cc.classList.remove('cal-over'));cc.addEventListener('drop',ev=>{ev.preventDefault();cc.classList.remove('cal-over');const k=ev.dataTransfer.getData('text/plain');const it=items.find(x=>x.key===k);if(it&&it.date!==ds){calSel=null;post({action:'move',key:k,date:ds})}})}
+cells.push(cc)}
 const name=first.toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'UTC'});
 return $('div',{},$('h3',{class:'cal-h'},name),$('div',{class:'cal-g'},['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(w=>$('div',{class:'cal-w'},w)),cells))};
 const y=now.getUTCFullYear(),m=now.getUTCMonth();
@@ -2550,7 +2579,24 @@ if(!edit)return card;
 if(calSel){const e=calSel;const k=CAL_KIND[e.kind]||CAL_KIND.event;
 const btn=(lab,st)=>$('button',{class:e.status===st?'':'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{post({action:'mark',key:e.key,status:st});calSel=null}},lab);
 card.append($('div',{class:'cal-sel'},$('div',{style:'font-weight:600'},e.title),$('div',{class:'mute',style:'font-size:13px'},k[0]+' · '+e.date+(e.end&&e.end!==e.date?' to '+e.end:'')+(e.time?' · '+e.time:'')+(e.src?' · from '+e.src:'')),e.note?$('div',{style:'font-size:13px'},e.note):null,
-$('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},btn('✓ Ready','ready'),btn('✗ Work needed','todo'),btn('No mark','none'),e.key.indexOf('c:')===0?$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(confirm('Remove this from the calendar?')){post({action:'remove',id:e.key.slice(2)});calSel=null}}},'Remove'):null)))}
+$('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},btn('✓ Ready','ready'),btn('✗ Work needed','todo'),btn('No mark','none'),e.key.indexOf('c:')===0?$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(confirm('Remove this from the calendar?')){post({action:'remove',id:e.key.slice(2)});calSel=null}}},'Remove'):null),
+calMov(e)?(()=>{const mv=$('input',{type:'date',value:e.date});return $('div',{style:'display:flex;gap:6px;align-items:center;flex-wrap:wrap'},$('span',{class:'mute',style:'font-size:13px'},'Move to'),mv,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(mv.value&&mv.value!==e.date){calSel=null;post({action:'move',key:e.key,date:mv.value})}}},'Move'),$('span',{class:'mute',style:'font-size:12px'},'or drag it to another day'))})():null))}
+const WS=(typeof D!=='undefined'&&D&&D.grassroots&&Array.isArray(D.grassroots.workshops))?D.grassroots.workshops.filter(w=>w.date&&w.date>=today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4):[];
+if(WS.length){const fmtW=ds=>new Date(ds+'T00:00:00Z').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+card.append($('div',{class:'cal-ws',id:'ws-approvals'},$('h2',{},'Workshop approvals'),$('div',{class:'mute',style:'font-size:13px;margin-bottom:4px'},'Drag a workshop to another day on the calendar to move it. Approve it here and Claude builds the email advertising it, for you to approve before it goes out.'),
+WS.map(w=>{const ap=/approved|confirm/i.test(w.status||'')&&w.email;const em=w.email;
+const head=$('div',{class:'nm'},$('div',{style:'font-weight:600'},w.name||'Workshop'),$('div',{class:'mute',style:'font-size:13px'},fmtW(w.date)+(w.time?' · '+w.time:'')+(w.what?' · '+w.what:'')),
+ap?$('div',{style:'font-size:13px;margin-top:2px'},$('b',{class:em.status==='scheduled'||em.status==='sent'?'cal-ok':'cal-no',style:'position:static;font-size:12px;margin-right:4px'},em.status==='scheduled'||em.status==='sent'?'✓':'✗'),'Approved'+(w.approvedBy?' by '+w.approvedBy:'')+'. '+(CAL_AUD[em.audience]||em.audience)+': '+(CAL_WSE[em.status]||em.status)+(em.sendAt?' ('+em.sendAt+')':'')+(em.note?'. '+em.note:'')):null);
+if(ap&&em.status==='preview'){const nt=$('input',{type:'text',placeholder:'What should change?'});
+return $('div',{class:'cal-wsr',style:'align-items:flex-start'},$('div',{class:'nm'},head,em.subject?$('div',{style:'font-size:13px;margin-top:6px'},'Subject: '+em.subject):null,
+$('a',{href:'/api/wsimg?id='+encodeURIComponent(w.id)+'&v='+em.img,target:'_blank',rel:'noopener'},$('img',{src:'/api/wsimg?id='+encodeURIComponent(w.id)+'&v='+em.img,alt:'Email preview',style:'display:block;width:180px;max-width:100%;margin-top:8px;border:1px solid var(--line);border-radius:6px'}))),
+$('div',{class:'ac',style:'flex-direction:column;align-items:stretch;min-width:200px'},$('button',{style:'padding:6px 12px;font-size:13px',onclick:()=>post({action:'emailapprove',id:w.id})},'Approve email'),nt,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(!nt.value.trim()){alert('Say what should change');return}post({action:'emailchanges',id:w.id,note:nt.value})}},'Ask for changes')))}
+if(ap){const up=$('input',{type:'file',accept:'image/jpeg',id:'wsup-'+w.id,style:'font-size:12px;max-width:220px'}),sj=$('input',{type:'text',id:'wssub-'+w.id,placeholder:'Subject'}),sa=$('input',{type:'text',id:'wssend-'+w.id,placeholder:'Send time'});
+up.addEventListener('change',async()=>{const fl=up.files&&up.files[0];if(!fl)return;const r=await fetch('/api/wspreview?id='+encodeURIComponent(w.id)+'&subject='+encodeURIComponent(sj.value)+'&sendAt='+encodeURIComponent(sa.value),{method:'POST',headers:{'content-type':'image/jpeg'},body:fl});const j=await r.json().catch(()=>({}));if(!r.ok){alert(j.error||'Upload failed');return}D.calendar=j.calendar;D.grassroots=j.grassroots;render()});
+const box=['requested','changes'].includes(em.status)?$('details',{style:'font-size:12px'},$('summary',{class:'mute'},'Attach the email preview'),$('div',{style:'display:grid;gap:6px;margin-top:6px'},sj,sa,up)):null;
+return $('div',{class:'cal-wsr'},head,$('div',{class:'ac',style:'flex-direction:column;align-items:flex-end'},em.changes&&em.status==='changes'?$('div',{class:'mute',style:'font-size:12px;max-width:260px'},'Asked for: '+em.changes):null,box,$('button',{class:'ghost',style:'padding:4px 10px;font-size:13px',onclick:()=>{if(confirm('Undo the approval for '+(w.name||'this workshop')+'?'))post({action:'unapprove',id:w.id})}},'Undo approval')))}
+const au=$('select',{},$('option',{value:'members'},'Email active members'),$('option',{value:'prospects'},'Email prospects'),$('option',{value:'both'},'Email both'));
+return $('div',{class:'cal-wsr'},head,$('div',{class:'ac'},au,$('button',{style:'padding:6px 12px;font-size:13px',onclick:()=>post({action:'approve',id:w.id,audience:au.value})},'Approve and create email')))})))}
 const f=(type,ph)=>$('input',{type:type,placeholder:ph||''});
 const d1=f('date'),d2=f('date'),ti=f('text','What is it?'),tm=f('text','Time (optional)'),no=f('text','Note (optional)');
 const ki=$('select',{},Object.keys(CAL_KIND).map(k=>$('option',{value:k},CAL_KIND[k][0])));
@@ -3327,6 +3373,8 @@ const DEFAULT_WORKSHOPS = [{"id": "ws-2027-01", "at": 0, "by": "Claude", "name":
 const QLD_HOLIDAYS = [['2026-12-24', 'Christmas Eve (holiday from 6pm)'], ['2026-12-25', 'Christmas Day'], ['2026-12-26', 'Boxing Day'], ['2026-12-28', 'Boxing Day holiday'],
   ['2027-01-01', "New Year's Day"], ['2027-01-26', 'Australia Day'], ['2027-03-26', 'Good Friday'], ['2027-03-27', 'Day after Good Friday'], ['2027-03-28', 'Easter Sunday'], ['2027-03-29', 'Easter Monday'],
   ['2027-04-26', 'Anzac Day'], ['2027-05-03', 'Labour Day'], ['2027-10-04', "King's Birthday"], ['2027-12-24', 'Christmas Eve (holiday from 6pm)'], ['2027-12-25', 'Christmas Day'], ['2027-12-26', 'Boxing Day'], ['2027-12-27', 'Christmas Day holiday'], ['2027-12-28', 'Boxing Day holiday']];
+const WS_AUD = { members: 'active members', prospects: 'prospects', both: 'active members and prospects' };
+const WS_EMAIL = { requested: 'approved, Claude is building the email', preview: 'preview ready for Nichola to approve', changes: 'changes requested, Claude is updating the email', approved: 'email approved, Claude is scheduling it in Digital Stack', scheduled: 'scheduled in Digital Stack', sent: 'sent' };
 const CAL_KINDS = ['holiday', 'closed', 'event', 'workshop', 'campaign', 'email', 'social', 'reminder'];
 async function calendarView(env) {
   const C = (await getJSON(env, 'calendar')) || { events: [], marks: {} };
@@ -3340,12 +3388,30 @@ async function calendarView(env) {
   for (const [d, t] of QLD_HOLIDAYS) items.push({ key: 'h:' + d, date: d, title: t, kind: 'holiday', src: 'Queensland public holidays' });
   for (const e of C.events || []) items.push({ key: 'c:' + e.id, date: e.date, end: e.end || '', time: e.time || '', title: e.title, kind: e.kind, status: e.status || '', note: e.note || '', src: 'Calendar' });
   const ws = Array.isArray(gr.workshops) ? gr.workshops : DEFAULT_WORKSHOPS;
-  for (const w of ws) if (/^\d{4}-\d{2}-\d{2}$/.test(w.date || '')) items.push({ key: 'w:' + w.id, date: w.date, time: w.time || '', title: (w.name || 'Workshop'), kind: 'workshop', status: /confirm|booked|ready|scheduled|live/i.test(w.status || '') ? 'ready' : 'todo', note: [w.what, w.status ? 'Status: ' + w.status : ''].filter(Boolean).join('. '), src: 'Retention / Grassroots workshops' });
+  for (const w of ws) if (/^\d{4}-\d{2}-\d{2}$/.test(w.date || '')) {
+    const em = w.email || null;
+    const ready = em ? em.status === 'scheduled' : (/done/i.test(w.status || '') || (!/approved/i.test(w.status || '') && /confirm|booked|ready|scheduled|live/i.test(w.status || '')));
+    const emNote = em ? 'Email to ' + (WS_AUD[em.audience] || em.audience) + ': ' + (WS_EMAIL[em.status] || em.status) + (em.sendAt ? ' (' + em.sendAt + ')' : '') : '';
+    items.push({ key: 'w:' + w.id, wid: w.id, date: w.date, time: w.time || '', title: (w.name || 'Workshop'), kind: 'workshop', status: ready ? 'ready' : 'todo', note: [w.what, w.status ? 'Status: ' + w.status : '', emNote].filter(Boolean).join('. '), src: 'Retention / Grassroots workshops' });
+  }
   for (const g of Array.isArray(gr.events) ? gr.events : []) if (/^\d{4}-\d{2}-\d{2}$/.test(g.date || '')) items.push({ key: 'g:' + g.id, date: g.date, title: g.name || 'Grassroots event', kind: 'event', note: g.notes || '', src: 'Grassroots events' });
   for (const e of Array.isArray(iev) ? iev : []) if (/^\d{4}-\d{2}-\d{2}$/.test(e.date || '')) items.push({ key: 'i:' + e.id, date: e.date, time: e.time || '', title: e.title, kind: 'event', note: e.details || '', src: 'Instructor events' });
   const marks = C.marks || {};
   for (const it of items) { const mk = marks[it.key]; if (mk) it.status = mk === 'none' ? '' : mk; }
   return { from, to, items: items.filter((it) => (it.end || it.date) >= from && it.date <= to).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))) };
+}
+// Claude uploads the built email (one JPEG) for a workshop; it then waits on the Month overview for approval.
+async function handleWsPreview(request, env, url) {
+  const id = String(url.searchParams.get('id') || '');
+  const g = (await getJSON(env, 'grassroots')) || {}; const w = (g.workshops || []).find((x) => x.id === id);
+  if (!w || !w.email) return Response.json({ error: 'Approve the workshop first' }, { status: 400 });
+  const buf = await request.arrayBuffer();
+  if (!buf.byteLength || buf.byteLength > 8e6) return Response.json({ error: 'Image missing or too big' }, { status: 400 });
+  await env.STUDIO.put('wsimg:' + id, buf);
+  Object.assign(w.email, { status: 'preview', img: Date.now(), subject: String(url.searchParams.get('subject') || '').slice(0, 150), sendAt: String(url.searchParams.get('sendAt') || '').slice(0, 40), upd: Date.now() });
+  delete w.email.note;
+  await putJSON(env, 'grassroots', g);
+  return Response.json({ ok: true, calendar: await calendarView(env), grassroots: g });
 }
 async function handleCalendar(request, env) {
   const body = await request.json().catch(() => ({}));
@@ -3363,10 +3429,53 @@ async function handleCalendar(request, env) {
     const key = String(body.key || '').slice(0, 80);
     if (!key || !['ready', 'todo', 'none'].includes(body.status)) return Response.json({ error: 'Unknown mark' }, { status: 400 });
     C.marks[key] = body.status;
+  } else if (body.action === 'move') {
+    const key = String(body.key || ''), to = String(body.date || '');
+    if (!isDate(to)) return Response.json({ error: 'Pick a date' }, { status: 400 });
+    const id = key.slice(2), shift = (from) => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
+    const addD = (d, n) => new Date(Date.parse(d) + n * DAY).toISOString().slice(0, 10);
+    if (key.indexOf('c:') === 0) {
+      const e = C.events.find((x) => x.id === id); if (!e) return Response.json({ error: 'Not found' }, { status: 404 });
+      const n = shift(e.date); if (e.end) e.end = addD(e.end, n); e.date = to; e.movedBy = who; e.movedAt = Date.now();
+    } else if (key.indexOf('w:') === 0) {
+      const g = (await getJSON(env, 'grassroots')) || {}; if (!Array.isArray(g.workshops)) g.workshops = DEFAULT_WORKSHOPS.slice();
+      const w = g.workshops.find((x) => x.id === id); if (!w) return Response.json({ error: 'Not found' }, { status: 404 });
+      if (w.email && ['preview', 'scheduled', 'sent'].includes(w.email.status)) w.email.note = 'Date changed from ' + w.date + ' to ' + to + ' after the email was built: the email needs updating';
+      w.date = to; w.upd = Date.now(); w.updBy = who;
+      await putJSON(env, 'grassroots', g);
+    } else if (key.indexOf('i:') === 0) {
+      const list = (await getJSON(env, 'i_events')) || []; const e = list.find((x) => x.id === id); if (!e) return Response.json({ error: 'Not found' }, { status: 404 });
+      e.date = to; await putJSON(env, 'i_events', list);
+    } else return Response.json({ error: 'That one can\'t be moved' }, { status: 400 });
+  } else if (body.action === 'approve' || body.action === 'unapprove') {
+    const g = (await getJSON(env, 'grassroots')) || {}; if (!Array.isArray(g.workshops)) g.workshops = DEFAULT_WORKSHOPS.slice();
+    const w = g.workshops.find((x) => x.id === String(body.id || '')); if (!w) return Response.json({ error: 'Not found' }, { status: 404 });
+    if (body.action === 'approve') {
+      const aud = WS_AUD[body.audience] ? body.audience : 'members';
+      w.status = 'Approved'; w.approvedBy = who; w.approvedAt = Date.now();
+      w.email = { audience: aud, status: 'requested', at: Date.now(), by: who };
+      const todos = (await getJSON(env, 'todos')) || [];
+      if (!todos.some((t) => t.wsEmail === w.id && !t.done)) todos.unshift({ id: crypto.randomUUID(), text: 'Workshop email: ' + (w.name || 'workshop') + ' on ' + w.date + ' to ' + WS_AUD[aud] + '. Claude builds it, Nichola approves the preview', owner: 'Nichola', due: aestDate(Date.now() + 2 * DAY), notes: 'Created when the workshop was approved on the Month overview.', done: false, created: Date.now(), createdBy: who, doneAt: null, doneBy: '', shared: false, high: false, wsEmail: w.id });
+      await putJSON(env, 'todos', todos);
+    } else { w.status = 'Proposed'; delete w.email; delete w.approvedBy; delete w.approvedAt; }
+    w.upd = Date.now(); w.updBy = who;
+    await putJSON(env, 'grassroots', g);
+  } else if (body.action === 'emailapprove' || body.action === 'emailchanges') {
+    const g = (await getJSON(env, 'grassroots')) || {}; const w = (g.workshops || []).find((x) => x.id === String(body.id || ''));
+    if (!w || !w.email || w.email.status !== 'preview') return Response.json({ error: 'There is no email preview waiting for that workshop' }, { status: 400 });
+    if (body.action === 'emailapprove') { w.email.status = 'approved'; w.email.approvedBy = who; w.email.approvedAt = Date.now(); }
+    else { w.email.status = 'changes'; w.email.changes = String(body.note || '').trim().slice(0, 600); w.email.changesBy = who; }
+    w.email.upd = Date.now();
+    await putJSON(env, 'grassroots', g);
+  } else if (body.action === 'emailstatus') {
+    const g = (await getJSON(env, 'grassroots')) || {}; const w = (g.workshops || []).find((x) => x.id === String(body.id || ''));
+    if (!w || !w.email || !WS_EMAIL[body.status]) return Response.json({ error: 'Not found' }, { status: 404 });
+    w.email.status = body.status; w.email.upd = Date.now(); if (body.sendAt) w.email.sendAt = String(body.sendAt).slice(0, 40); delete w.email.note;
+    await putJSON(env, 'grassroots', g);
   } else return Response.json({ error: 'Unknown action' }, { status: 400 });
   C.events = C.events.filter((e) => (e.end || e.date) >= aestDate(Date.now() - 400 * DAY)).slice(-500);
   await putJSON(env, 'calendar', C);
-  return Response.json({ ok: true, calendar: await calendarView(env) });
+  return Response.json({ ok: true, calendar: await calendarView(env), grassroots: (await getJSON(env, 'grassroots')) || {} });
 }
 
 // ---------- routes ----------
@@ -3416,6 +3525,8 @@ if (url.pathname === '/api/grassroots' && request.method === 'POST') return hand
 if (url.pathname === '/api/loyalty' && request.method === 'POST') return handleLoyalty(request, env);
 if (url.pathname === '/api/mnotices' && request.method === 'POST') return handleMNotices(request, env);
 if (url.pathname === '/api/calendar' && request.method === 'POST') return handleCalendar(request, env);
+if (url.pathname === '/api/wspreview' && request.method === 'POST') return handleWsPreview(request, env, url);
+if (url.pathname === '/api/wsimg' && request.method === 'GET') { const b = await env.STUDIO.get('wsimg:' + (url.searchParams.get('id') || ''), 'arrayBuffer'); return b ? new Response(b, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=60' } }) : new Response('Not found', { status: 404 }); }
     if (url.pathname === '/api/links' && request.method === 'POST') return handleLinks(request, env);
     if (url.pathname === '/api/meetings' && request.method === 'POST') return handleMeetings(request, env);
     if (url.pathname === '/api/recurring' && request.method === 'POST') return handleRecurring(request, env);
