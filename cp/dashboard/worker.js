@@ -1556,13 +1556,13 @@ function calStyle(){if(document.getElementById('calcss'))return;const s=document
 '.cal-closed{background:color-mix(in srgb,var(--bad) 8%,var(--card))}',
 '.cal-past{opacity:.55}',
 '.cal-d{font-size:11px;color:var(--mute);font-weight:500}',
-'.cal-e{position:relative;font-size:10.5px;line-height:1.25;border-left:3px solid;border-radius:4px;padding:2px 12px 2px 4px;border-left-width:4px;background:color-mix(in srgb,var(--kc,#999) 16%,var(--card));font-weight:500;overflow:hidden;cursor:default;overflow-wrap:break-word;hyphens:auto}',
+'.cal-e{position:relative;font-size:11.5px;line-height:1.3;color:var(--ink);border-left:3px solid;border-radius:4px;padding:2px 12px 2px 4px;border-left-width:5px;background:color-mix(in srgb,var(--kc,#999) 24%,var(--card));font-weight:600;overflow:hidden;cursor:default;overflow-wrap:break-word;hyphens:auto}',
 '.cal-e.ed{cursor:pointer}.cal-e.sel{outline:2px solid var(--accent)}',
 '.cal-ok,.cal-no{position:absolute;top:1px;right:2px;font-size:9px;font-weight:700;line-height:1}',
 '.cal-ok{color:#2f8a4a}.cal-no{color:#c0392b}',
-'.cal-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin:4px 0 12px}',
+'.cal-leg{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;font-weight:500;color:var(--ink);margin:6px 0 14px}',
 '.cal-leg span{display:inline-flex;align-items:center;gap:5px}',
-'.cal-dot{width:10px;height:10px;border-radius:3px;display:inline-block}',
+'.cal-dot{width:14px;height:14px;border-radius:4px;display:inline-block}',
 '.cal-form{display:grid;gap:8px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}',
 '.cal-form .r{display:flex;gap:8px;flex-wrap:wrap}.cal-form .r>*{flex:1;min-width:130px}',
 '.cal-sel{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}',
@@ -1579,7 +1579,7 @@ return $('div',{style:'display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;
 const calLen=d=>{const n=parseInt(d,10);if(!n)return '';const h=Math.floor(n/60),m=n%60;return (h?h+(h===1?' hr':' hrs'):'')+(h&&m?' ':'')+(m?m+' min':'')};
 const CAL_WSE={requested:'Claude is building the email',preview:'Email preview ready for your approval',changes:'Changes requested, Claude is updating the email',approved:'Email approved, Claude is scheduling it',scheduled:'Email scheduled in Digital Stack',sent:'Email sent'};
 const CAL_AUD={members:'Active members',prospects:'Prospects',former:'Former members',everyone:'Everyone',both:'Members and prospects'};
-const CAL_KIND={holiday:['Public holiday','#F59E0B'],closed:['Studio closed','#DC2626'],event:['Event','#2563EB'],workshop:['Workshop','#16A34A'],campaign:['Campaign','#92400E'],email:['Email','#DB2777'],social:['Social post','#0EA5E9'],reminder:['Reminder','#F97316']};
+const CAL_KIND={closed:['Studio closed','#DC2626'],holiday:['Public holiday','#EAB308'],event:['Event','#16A34A'],campaign:['Offer','#EC4899'],email:['Email','#2563EB'],social:['Social media','#06B6D4'],workshop:['Workshop','#F97316'],reminder:['Reminder','#475569']};
 function calCard(cal,edit,post){
 calStyle();
 const items=(cal&&cal.items)||[];
@@ -2542,13 +2542,13 @@ function calStyle(){if(document.getElementById('calcss'))return;const s=document
 '.cal-closed{background:color-mix(in srgb,var(--bad) 8%,var(--card))}',
 '.cal-past{opacity:.55}',
 '.cal-d{font-size:11px;color:var(--mute);font-weight:500}',
-'.cal-e{position:relative;font-size:10.5px;line-height:1.25;border-left:3px solid;border-radius:4px;padding:2px 12px 2px 4px;border-left-width:4px;background:color-mix(in srgb,var(--kc,#999) 16%,var(--card));font-weight:500;overflow:hidden;cursor:default;overflow-wrap:break-word;hyphens:auto}',
+'.cal-e{position:relative;font-size:11.5px;line-height:1.3;color:var(--ink);border-left:3px solid;border-radius:4px;padding:2px 12px 2px 4px;border-left-width:5px;background:color-mix(in srgb,var(--kc,#999) 24%,var(--card));font-weight:600;overflow:hidden;cursor:default;overflow-wrap:break-word;hyphens:auto}',
 '.cal-e.ed{cursor:pointer}.cal-e.sel{outline:2px solid var(--accent)}',
 '.cal-ok,.cal-no{position:absolute;top:1px;right:2px;font-size:9px;font-weight:700;line-height:1}',
 '.cal-ok{color:#2f8a4a}.cal-no{color:#c0392b}',
-'.cal-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin:4px 0 12px}',
+'.cal-leg{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;font-weight:500;color:var(--ink);margin:6px 0 14px}',
 '.cal-leg span{display:inline-flex;align-items:center;gap:5px}',
-'.cal-dot{width:10px;height:10px;border-radius:3px;display:inline-block}',
+'.cal-dot{width:14px;height:14px;border-radius:4px;display:inline-block}',
 '.cal-form{display:grid;gap:8px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}',
 '.cal-form .r{display:flex;gap:8px;flex-wrap:wrap}.cal-form .r>*{flex:1;min-width:130px}',
 '.cal-sel{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}',
@@ -2565,7 +2565,7 @@ return $('div',{style:'display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;
 const calLen=d=>{const n=parseInt(d,10);if(!n)return '';const h=Math.floor(n/60),m=n%60;return (h?h+(h===1?' hr':' hrs'):'')+(h&&m?' ':'')+(m?m+' min':'')};
 const CAL_WSE={requested:'Claude is building the email',preview:'Email preview ready for your approval',changes:'Changes requested, Claude is updating the email',approved:'Email approved, Claude is scheduling it',scheduled:'Email scheduled in Digital Stack',sent:'Email sent'};
 const CAL_AUD={members:'Active members',prospects:'Prospects',former:'Former members',everyone:'Everyone',both:'Members and prospects'};
-const CAL_KIND={holiday:['Public holiday','#F59E0B'],closed:['Studio closed','#DC2626'],event:['Event','#2563EB'],workshop:['Workshop','#16A34A'],campaign:['Campaign','#92400E'],email:['Email','#DB2777'],social:['Social post','#0EA5E9'],reminder:['Reminder','#F97316']};
+const CAL_KIND={closed:['Studio closed','#DC2626'],holiday:['Public holiday','#EAB308'],event:['Event','#16A34A'],campaign:['Offer','#EC4899'],email:['Email','#2563EB'],social:['Social media','#06B6D4'],workshop:['Workshop','#F97316'],reminder:['Reminder','#475569']};
 function calCard(cal,edit,post){
 calStyle();
 const items=(cal&&cal.items)||[];
