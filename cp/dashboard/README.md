@@ -8,5 +8,5 @@ Rules:
 - Straight after every deploy, the live code is pulled back from Cloudflare and saved here, in the same session, so this copy always matches what the team sees (Nichola's standing instruction, 3 Dec 2026).
 - Secrets (CR_API_KEY, DASH_PASSCODE, CHAT_SECRET, INTAKE_KEY) live in Cloudflare only, never in this file.
 
-Last synced with live: 9 Dec 2026 (bright section colours with no lime green or purple, per Nichola; Month overview campaign colour brown).
-SHA-256 of worker.js at that sync: 93264c550377237efe0fdcc086a38b3f42ae241c14e8ae7071104adee6ac3c74
+Last synced with live: 9 Dec 2026 (workshop approvals: always-visible date, start time and length editor with Save changes; Show all workshops; wsedit accepts date).
+SHA-256 of worker.js at that sync: 86008f6e031122a74be30b4d63ccd692b9c34423b8e181117d3a8311d08f4371
