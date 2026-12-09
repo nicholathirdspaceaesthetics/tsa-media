@@ -2615,7 +2615,7 @@ a{color:var(--accent);font-weight:500}details summary{cursor:pointer;color:var(-
 .upd{flex:none;width:64px;background:var(--kc);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;line-height:1.1}
 .upd .w{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}.upd .n{font-size:26px;font-weight:600}.upd .m{font-size:11px;font-weight:500}
 .upb{flex:1;min-width:0;padding:9px 10px 9px 0}.upb .t{font-weight:600;font-size:15px;line-height:1.3}.upb .k{font-size:12px;font-weight:600;color:color-mix(in srgb,var(--kc) 70%,#000);margin-top:2px}.upb .x{font-size:13px;color:var(--mute);margin-top:3px}
-.hlink{font-size:13px;font-weight:500}
+.hlink{font-size:13px;font-weight:500}.dk .ic-svg svg{stroke:#3b2a20;stroke-width:2.2}#main.sec.dk .backbar .big2{color:#3b2a20}#main.sec.dk .card>h2:first-child{color:#7a5f00}#main.sec.dk .backbar button{color:#3b2a20;border-color:rgba(0,0,0,.35);background:rgba(255,255,255,.4)}
 </style></head><body>
 <div style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:#2B2421;padding:10px 16px;margin:0 0 12px;border-radius:12px;font:500 14px Poppins,system-ui,sans-serif"><a href="https://command-centre.nichola-b57.workers.dev/" target="_self" style="color:#fff;text-decoration:none">&#8592; Back to Command Centre</a></div>
 <header><div><h1>Club Pilates Sippy Downs: Instructors</h1><div class="sub" id="status">Loading...</div></div>
@@ -2623,8 +2623,8 @@ a{color:var(--accent);font-weight:500}details summary{cursor:pointer;color:var(-
 <main id="main"></main>
 <script>
 const $=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='class')e.className=v;else if(x.startsWith('on'))e.addEventListener(x.slice(2),v);else e.setAttribute(x,v)}for(const c of k.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e};
-const IAPPS=[{k:'schedule',n:'Schedule',c:'#2563EB'},{k:'changes',n:'ClubReady changes',c:'#DC2626',badge:()=>D&&D.changes?D.changes.filter(c=>!c.done).length:0},{k:'tasks',n:'Tasks',c:'#F97316'},{k:'education',n:'Education',c:'#0D9488'},{k:'lead',n:'Lead instructor',c:'#DB2777'},{k:'plans',n:'Class plans',c:'#92400E'},{k:'matrix',n:'Exercise matrix',c:'#1E3A8A'},{k:'resources',n:'Resources',c:'#CA8A04'},{k:'avail',n:'Availability',c:'#0369A1'},{k:'calendar',n:'Month overview',c:'#111827'},{k:'events',n:'Events',c:'#16A34A'},{k:'clients',n:'Client notes',c:'#9F1239'},{k:'manager',n:'Manager dashboard',c:'#57534E',href:'/'}];
-const IICO={schedule:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+const IAPPS=[{k:'cover',n:'Availability needed',c:'#FACC15',dk:true,badge:()=>D&&D.rows?D.rows.filter(r=>r.date>=todayAEST()&&r.cover&&!r.closed).length:0},{k:'schedule',n:'Schedule',c:'#2563EB'},{k:'changes',n:'ClubReady changes',c:'#DC2626',badge:()=>D&&D.changes?D.changes.filter(c=>!c.done).length:0},{k:'tasks',n:'Tasks',c:'#F97316'},{k:'education',n:'Education',c:'#0D9488'},{k:'lead',n:'Lead instructor',c:'#DB2777'},{k:'plans',n:'Class plans',c:'#92400E'},{k:'matrix',n:'Exercise matrix',c:'#1E3A8A'},{k:'resources',n:'Resources',c:'#CA8A04'},{k:'avail',n:'Availability',c:'#0369A1'},{k:'calendar',n:'Month overview',c:'#111827'},{k:'events',n:'Events',c:'#16A34A'},{k:'clients',n:'Client notes',c:'#9F1239'},{k:'manager',n:'Manager dashboard',c:'#57534E',href:'/'}];
+const IICO={cover:'<svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>',schedule:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
 changes:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>',
 tasks:'<svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>',
 education:'<svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/></svg>',
@@ -2639,7 +2639,7 @@ clients:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0
 manager:'<svg viewBox="0 0 24 24"><path d="M5 20V12M10 20V8M15 20v-5M20 20V5"/></svg>'};
 const iIco=k=>{const s=document.createElement('span');s.className='ic-svg';s.innerHTML=IICO[k]||'';return s};
 function iAppsCard(){return $('div',{class:'card wide',style:'border-top:5px solid #2563EB'},$('h2',{class:'big2'},'Instructor applications'),$('div',{class:'apps'},IAPPS.map(a=>{const b=a.badge?a.badge():0;
-return $('a',{class:'app',href:a.href||('#'+a.k),onclick:a.href?null:(e=>{e.preventDefault();tab=a.k;location.hash=a.k;window.scrollTo(0,0);render()})},$('span',{class:'ic',style:'background:'+a.c},iIco(a.k)),b?$('span',{class:'bd'},String(b)):null,$('span',{},a.n))})))}
+return $('a',{class:'app',href:a.href||('#'+a.k),onclick:a.href?null:(e=>{e.preventDefault();tab=a.k;location.hash=a.k;window.scrollTo(0,0);render()})},$('span',{class:'ic'+(a.dk?' dk':''),style:'background:'+a.c},iIco(a.k)),b?$('span',{class:'bd'},String(b)):null,$('span',{},a.n))})))}
 function comingUpCard(){const today=todayAEST(),end=addDays(today,30);
 const items=((D.calendar&&D.calendar.items)||[]).filter(e=>(e.end||e.date)>=today&&e.date<=end).slice(0,12);
 const card=$('div',{class:'card wide',style:'border-top:5px solid #16A34A'},$('div',{style:'display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap'},$('h2',{class:'big2'},'Coming up in the next 30 days'),$('a',{href:'#calendar',class:'hlink',onclick:e=>{e.preventDefault();tab='calendar';location.hash='calendar';render()}},'Open the month overview')));
@@ -2648,7 +2648,7 @@ card.append($('div',{class:'up'},items.map(e=>{const k=CAL_KIND[e.kind]||CAL_KIN
 return $('div',{class:'upc',style:'--kc:'+k[1]},$('div',{class:'upd'},$('span',{class:'w'},d.toLocaleDateString('en-AU',{weekday:'short',timeZone:'UTC'})),$('span',{class:'n'},String(d.getUTCDate())),$('span',{class:'m'},d.toLocaleDateString('en-AU',{month:'short',timeZone:'UTC'}))),
 $('div',{class:'upb'},$('div',{class:'t'},e.title),$('div',{class:'k'},k[0]+(e.time?' · '+e.time:'')+(e.end&&e.end!==e.date?' · until '+fmtShort(e.end):'')),e.note?$('div',{class:'x'},e.note):null))})));
 return card}
-const TABS=[['schedule','Schedule'],['changes','ClubReady changes'],['tasks','Tasks'],['education','Education'],['lead','Lead instructor'],['plans','Class plans'],['matrix','Exercise matrix'],['resources','Resources'],['avail','Availability'],['calendar','Month overview'],['events','Events'],['clients','Client notes']];
+const TABS=[['cover','Availability needed'],['schedule','Schedule'],['changes','ClubReady changes'],['tasks','Tasks'],['education','Education'],['lead','Lead instructor'],['plans','Class plans'],['matrix','Exercise matrix'],['resources','Resources'],['avail','Availability'],['calendar','Month overview'],['events','Events'],['clients','Client notes']];
 const fmtT=ms=>ms?new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisbane',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(ms)):'';
 const fmtDay=d=>d?new Intl.DateTimeFormat('en-AU',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'}).format(new Date(d+'T12:00:00Z')):'';
 const fmtShort=d=>d?new Intl.DateTimeFormat('en-AU',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'}).format(new Date(d+'T12:00:00Z')):'';
@@ -2798,7 +2798,7 @@ function coverCard(){
     const mine=offeredBy(r,me);
     const offers=(r.offers||[]).map(o=>isMgr()?$('button',{class:'ghost',style:'padding:2px 10px;font-size:12px',title:'Give this class to '+o.name,onclick:()=>{if(confirm('Give '+fmtShort(r.date)+' '+r.label+' to '+o.name+'? Anna will get a ClubReady task.'))roster({action:'assign',id:r.id,name:o.name})}},'Give to '+o.name):$('span',{class:'pill g'},o.name+' can do it'));
     card.append($('div',{class:'item'},$('div',{class:'body'},
-      $('div',{class:'t'},$('a',{href:'#schedule',onclick:e=>{e.preventDefault();wk=mondayOf(r.date);view='week';sel=r.id;render()}},fmtShort(r.date)+' '+r.label+(r.style?' '+shortStyle(r.style):'')),r.was?$('span',{class:'mute'},' (was '+r.was+')'):null),
+      $('div',{class:'t'},$('a',{href:'#schedule',onclick:e=>{e.preventDefault();wk=mondayOf(r.date);view='week';sel=r.id;tab='schedule';location.hash='schedule';render()}},fmtShort(r.date)+' '+r.label+(r.style?' '+shortStyle(r.style):'')),r.was?$('span',{class:'mute'},' (was '+r.was+')'):null),
       r.notes?$('div',{class:'note'},r.notes):null,
       $('div',{class:'meta'},...offers,!offers.length?$('span',{class:'pill a'},'No offers yet'):null)),
       me&&!isMgr()?$('button',{class:mine?'ghost':'',onclick:()=>roster({action:'offer',id:r.id})},mine?'Withdraw my offer':'I can do this'):null))});
@@ -3258,11 +3258,11 @@ function render(){
   const m=document.getElementById('main');m.replaceChildren();
   if(!D)return;
   document.getElementById('status').textContent='ClubReady checked '+fmtT(D.at);
-  if(!tab){m.classList.remove('sec');m.style.removeProperty('--sec');m.append(iAppsCard());const nt=noticesBoard();if(nt)m.append(nt);m.append(comingUpCard());const nb=noticeboard();if(nb)m.append(nb);return}
-  const ap=IAPPS.find(a=>a.k===tab);m.classList.add('sec');m.style.setProperty('--sec',ap?ap.c:'var(--accent)');
+  if(!tab){m.classList.remove('sec','dk');m.style.removeProperty('--sec');m.append(iAppsCard());const nt=noticesBoard();if(nt)m.append(nt);m.append(comingUpCard());const nb=noticeboard();if(nb)m.append(nb);return}
+  const ap=IAPPS.find(a=>a.k===tab);m.classList.add('sec');m.classList.toggle('dk',!!(ap&&ap.dk));m.style.setProperty('--sec',ap?ap.c:'var(--accent)');
   m.append($('div',{class:'card wide backbar'},$('button',{onclick:()=>{tab='';history.pushState(null,'',location.pathname);window.scrollTo(0,0);render()}},'‹ Home'),$('h2',{class:'big2'},ap?ap.n:'')));
   if(tab==='schedule'){const nt=noticesBoard();if(nt)m.append(nt)}
-  ({schedule:scheduleTab,changes:changesTab,tasks:tasksTab,education:educationTab,lead:leadTab,avail:availTab,plans:plansTab,matrix:matrixTab,resources:resourcesTab,events:eventsTab,clients:clientsTab,calendar:m=>m.append(calCard(D.calendar,false))}[tab]||scheduleTab)(m)}
+  ({cover:m=>{m.append($('div',{class:'card wide'},$('div',{style:'font-size:15px;font-weight:500'},'Classes that still need an instructor. Choose your name, then tap "I can do this" on any you can take. Nichola, Tyson, Anna or Simone then give the class to you.'),$('div',{style:'margin-top:10px'},whoPicker())));m.append(coverCard())},schedule:scheduleTab,changes:changesTab,tasks:tasksTab,education:educationTab,lead:leadTab,avail:availTab,plans:plansTab,matrix:matrixTab,resources:resourcesTab,events:eventsTab,clients:clientsTab,calendar:m=>m.append(calCard(D.calendar,false))}[tab]||scheduleTab)(m)}
 function fromHash(){const h=location.hash.slice(1);tab=TABS.some(t=>t[0]===h)?h:''}
 window.addEventListener('hashchange',()=>{fromHash();render()});
 (async()=>{fromHash();const j=await api('/api/instructors/data');if(j){D=j;render()}})();
