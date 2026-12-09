@@ -322,6 +322,7 @@ function occurrences(ev, from, to) {
 async function fetchICSFor(env, url) {
   const m = /^https:\/\/icy-pine-4f18\.[^\/]+\/cal\/[a-f0-9]{32}\/([a-z]+)\.ics$/.exec(url || '');
   if (!m || !env.CP_KV) return fetchICS(url);
+  if (m[1] === 'events') return studioEventsICS(env);
   const ro = (await getJSON(env.CP_KV, 'iroster')) || { rows: [] };
   const who = m[1];
   const pad = (n) => String(n).padStart(2, '0');
@@ -333,6 +334,42 @@ async function fetchICSFor(env, url) {
     const end = r.end != null ? r.end : r.start + 50;
     const title = 'Teaching' + (r.style ? ': ' + r.style : '') + (r.cover ? ' (cover requested)' : '');
     lines.push('BEGIN:VEVENT', 'UID:' + r.id + '-' + who + '@cps-roster', 'DTSTAMP:' + stamp, 'DTSTART:' + utc(r.date, r.start), 'DTEND:' + utc(r.date, end), 'SUMMARY:' + title.replace(/[;,]/g, ' '), 'LOCATION:Club Pilates Sippy Downs', 'END:VEVENT');
+  }
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n') + '\r\n';
+}
+// Club Pilates month overview (events, campaigns, emails, workshops, QLD public holidays, closures), read from the studio store.
+// Mirrors calendarView() in the Club Pilates worker. Ready items show a tick, items needing work a cross.
+const QLD_HOLIDAYS = [['2026-12-24', 'Christmas Eve (holiday from 6pm)'], ['2026-12-25', 'Christmas Day'], ['2026-12-26', 'Boxing Day'], ['2026-12-28', 'Boxing Day holiday'],
+  ['2027-01-01', "New Year's Day"], ['2027-01-26', 'Australia Day'], ['2027-03-26', 'Good Friday'], ['2027-03-27', 'Day after Good Friday'], ['2027-03-28', 'Easter Sunday'], ['2027-03-29', 'Easter Monday'],
+  ['2027-04-26', 'Anzac Day'], ['2027-05-03', 'Labour Day'], ['2027-10-04', "King's Birthday"], ['2027-12-24', 'Christmas Eve (holiday from 6pm)'], ['2027-12-25', 'Christmas Day'], ['2027-12-26', 'Boxing Day'], ['2027-12-27', 'Christmas Day holiday'], ['2027-12-28', 'Boxing Day holiday']];
+async function studioEventsICS(env) {
+  const [C0, gr0, iev0] = await Promise.all(['calendar', 'grassroots', 'i_events'].map((k) => getJSON(env.CP_KV, k)));
+  const C = C0 || {}, gr = gr0 || {}, marks = C.marks || {}, items = [];
+  const isD = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+  for (const [d, t] of QLD_HOLIDAYS) items.push({ key: 'h:' + d, date: d, title: 'Public holiday: ' + t });
+  for (const e of C.events || []) items.push({ key: 'c:' + e.id, date: e.date, end: e.end, time: e.time, title: e.title, status: e.status, note: e.note, kind: e.kind });
+  for (const w of Array.isArray(gr.workshops) ? gr.workshops : []) if (isD(w.date)) items.push({ key: 'w:' + w.id, date: w.date, time: w.time, title: 'Workshop: ' + (w.name || ''), status: /confirm|booked|ready|scheduled|live/i.test(w.status || '') ? 'ready' : 'todo', note: w.what });
+  for (const g of Array.isArray(gr.events) ? gr.events : []) if (isD(g.date)) items.push({ key: 'g:' + g.id, date: g.date, title: g.name || 'Grassroots event', note: g.notes });
+  for (const e of Array.isArray(iev0) ? iev0 : []) if (isD(e.date)) items.push({ key: 'i:' + e.id, date: e.date, time: e.time, title: e.title, note: e.details });
+  const pad = (n) => String(n).padStart(2, '0');
+  const esc = (s) => String(s || '').replace(/[\;,]/g, (c) => '\\' + c).replace(/\n/g, ' ');
+  const ymd = (d) => d.replace(/-/g, '');
+  const mins = (t) => { const x = /^\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i.exec(t || ''); if (!x) return null; let h = +x[1] % 12; if ((x[3] || '').toLowerCase() === 'pm' || (!x[3] && +x[1] >= 1 && +x[1] <= 6)) h += 12; if (+x[1] === 12 && (x[3] || '').toLowerCase() !== 'am') h = 12; return h * 60 + (+x[2] || 0); };
+  const utc = (date, m) => { const p = date.split('-').map(Number); const x = new Date(Date.UTC(p[0], p[1] - 1, p[2], 0, m) - 10 * 3600000); return x.getUTCFullYear() + pad(x.getUTCMonth() + 1) + pad(x.getUTCDate()) + 'T' + pad(x.getUTCHours()) + pad(x.getUTCMinutes()) + '00Z'; };
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Command Centre//Studio month overview//EN'];
+  for (const it of items) {
+    if (!isD(it.date)) continue;
+    const mk = marks[it.key]; const st = mk ? (mk === 'none' ? '' : mk) : (it.status || '');
+    const title = (st === 'ready' ? '✓ ' : st === 'todo' ? '✗ ' : '') + (it.kind === 'closed' && !/closed/i.test(it.title) ? 'Studio closed: ' : '') + it.title;
+    const m = !it.end || it.end === it.date ? mins(it.time) : null;
+    const end = isD(it.end) && it.end > it.date ? it.end : it.date;
+    const next = new Date(end + 'T00:00:00Z'); next.setUTCDate(next.getUTCDate() + 1);
+    lines.push('BEGIN:VEVENT', 'UID:' + it.key.replace(/[^A-Za-z0-9:-]/g, '') + '@cps-month', 'DTSTAMP:' + stamp,
+      m != null ? 'DTSTART:' + utc(it.date, m) : 'DTSTART;VALUE=DATE:' + ymd(it.date),
+      m != null ? 'DTEND:' + utc(it.date, m + 60) : 'DTEND;VALUE=DATE:' + next.toISOString().slice(0, 10).replace(/-/g, ''),
+      'SUMMARY:' + esc(title), 'DESCRIPTION:' + esc((st === 'todo' ? 'Work needed. ' : st === 'ready' ? 'Scheduled and ready. ' : '') + (it.note || '')), 'LOCATION:Club Pilates Sippy Downs', 'END:VEVENT');
   }
   lines.push('END:VCALENDAR');
   return lines.join('\r\n') + '\r\n';
