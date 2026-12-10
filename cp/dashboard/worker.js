@@ -2507,6 +2507,25 @@ async function handleRoster(body, env) {
     return done('Added ' + rosterWhen(r) + (r.instructor ? ' with ' + r.instructor : ' (cover needed)'));
   }
 
+  if (act === 'approveall') {
+    if (!mgr) return Response.json({ error: 'Only Nichola, Tyson, Anna or Simone can approve cover' }, { status: 403 });
+    const list = ro.rows.filter((r) => r.date >= today && r.cover && !r.closed && (r.offers || []).length);
+    if (!list.length) return Response.json({ error: 'There are no cover offers waiting' }, { status: 400 });
+    const names = [];
+    for (const r of list) {
+      const o = r.offers.slice().sort((x, y) => (x.at || 0) - (y.at || 0))[0];
+      const name = rosterName(o.name);
+      if (!name) continue;
+      const covering = r.was;
+      r.instructor = name; r.cover = false; r.offers = [];
+      await rosterTask(env, r, 'instructor now ' + name + (covering ? ' (covering ' + covering + ')' : ' (was cover)'), who, now);
+      r.was = '';
+      await rosterCloseFind(env, r, who, now);
+      names.push(rosterWhen(r) + ' ' + name);
+    }
+    return done(who + ' approved ' + names.length + ' cover offer' + (names.length === 1 ? '' : 's') + ': ' + names.join(', '));
+  }
+
   if (!row) return Response.json({ error: 'That class is no longer on the roster. Refresh the page.' }, { status: 404 });
   if (row.date < today && !mgr) return Response.json({ error: 'That class has already happened' }, { status: 400 });
 
@@ -2793,6 +2812,8 @@ function coverCard(){
   const me=getWho(),today=todayAEST(),cov=D.rows.filter(r=>r.date>=today&&r.cover);
   const card=$('div',{class:'card wide',style:'--tc:#e6c800'},$('h2',{},'Cover needed'));
   if(!cov.length){card.append($('div',{class:'ok'},'Every upcoming class has an instructor.'));return card}
+  const offered=cov.filter(r=>(r.offers||[]).length);
+  if(isMgr()&&offered.length)card.append($('div',{style:'margin:0 0 10px'},$('button',{onclick:()=>{if(confirm('Approve all '+offered.length+' cover offer'+(offered.length===1?'':'s')+'? Each class goes to the first person who offered, and ClubReady is updated automatically.'))roster({action:'approveall'})}},'Approve all offers ('+offered.length+')')));
   card.append($('div',{class:'warn',style:'margin-bottom:8px'},cov.length+' upcoming class'+(cov.length===1?'':'es')+' need'+(cov.length===1?'s':'')+' an instructor.'+(me&&!isMgr()?' Tap "I can do this" on any you can take.':'')));
   cov.slice(0,40).forEach(r=>{
     const mine=offeredBy(r,me);
