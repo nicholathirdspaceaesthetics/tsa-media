@@ -11,4 +11,4 @@ Rules:
 - How to pull it: write the live script (Cloudflare API content/v2) to KV key `src_backup` with a fresh one-time `src_tok`, then GET `/internal/src-backup?t=<token>`. The token is deleted on use.
 
 Last synced with live: 9 Dec 2026 (Newsletter ideas card at the top of the to-do list; ideas stored in KV key `nlideas`, route /api/nlideas).
-SHA-256 of worker.js at that sync: 0ac9c2d7693828e0f221088e996250fcffa6f1f3516e418b955ef81145b2cc7f
+SHA-256 of worker.js at that sync: 3abc2cfb814d6e0e034331ae20101ec5a894f69c74a2b8f8b86c6322aed3bfb3

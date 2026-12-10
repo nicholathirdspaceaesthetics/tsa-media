@@ -372,6 +372,29 @@ async function handleSynergie(request, env) {
   return Response.json({ orders: list });
 }
 
+// ---------- Month overview: events, campaigns, closures and reminders (offers live in 'updates') ----------
+async function handleTsaCalendar(request, env) {
+  const b = await request.json().catch(() => ({}));
+  const who = PEOPLE.includes(b.who) ? b.who : '';
+  if (!who) return bad('Pick your name at the top right first');
+  const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+  const clean = (v, n) => String(v || '').trim().slice(0, n);
+  const KINDS = ['event', 'campaign', 'closed', 'reminder'];
+  let L = (await getJSON(env, 'tsa_calendar')) || [];
+  if (b.action === 'add' || b.action === 'edit') {
+    const title = clean(b.title, 140);
+    if (!title || !isDate(b.date)) return bad('Add what it is and a date');
+    const f = { date: b.date, end: isDate(b.end) && b.end > b.date ? b.end : '', time: clean(b.time, 40), title, kind: KINDS.includes(b.kind) ? b.kind : 'event', note: clean(b.note, 400) };
+    if (b.action === 'add') L.push(Object.assign({ id: crypto.randomUUID(), by: who, at: Date.now() }, f));
+    else { const e = L.find((x) => x.id === String(b.id || '')); if (!e) return bad('Not found', 404); Object.assign(e, f, { editedBy: who, editedAt: Date.now() }); }
+  } else if (b.action === 'remove') {
+    L = L.filter((x) => x.id !== String(b.id || ''));
+  } else return bad('Unknown action');
+  L = L.filter((e) => (e.end || e.date) >= dateKey(Date.now() - 400 * 864e5)).sort((a, c) => a.date.localeCompare(c.date)).slice(-500);
+  await putJSON(env, 'tsa_calendar', L);
+  return Response.json({ ok: true, cal: L });
+}
+
 async function handleUpdates(request, env) {
   const b = await request.json().catch(() => ({}));
   const now = Date.now();
@@ -396,6 +419,7 @@ async function handleUpdates(request, env) {
     } else if (!item.text) return bad('Add some text first');
     if (key === 'referrals') { item.member = clean(b.member || b.text, 120); item.text = item.member; item.refs = [clean(b.r1, 120), clean(b.r2, 120), clean(b.r3, 120)]; }
     if (key === 'offers' || key === 'notes' || key === 'links') item.until = isDate(b.until) ? b.until : '';
+    if (key === 'offers' && isDate(b.from)) item.from = b.from;
     if (key === 'notes') { item.needAck = !!b.needAck; item.pinned = !!b.pinned; item.acks = {}; }
     u[key].unshift(item); u[key] = u[key].slice(0, 100);
     if (key === 'notes' || key === 'offers') log('posted ' + (key === 'notes' ? 'a notice' : 'an offer'), item.text);
@@ -406,6 +430,7 @@ async function handleUpdates(request, env) {
     const [k, x] = findAny(b.id); if (!x) return bad('Not found', 404);
     const text = clean(b.text, 600); if (!text) return bad('Add some text first');
     x.text = text; if (k === 'offers' || k === 'notes' || k === 'links') x.until = isDate(b.until) ? b.until : '';
+    if (k === 'offers' && 'from' in b) { if (isDate(b.from)) x.from = b.from; else delete x.from; }
     if (k === 'notes' && 'needAck' in b) x.needAck = !!b.needAck;
     x.editedBy = who; x.editedAt = now; log('edited', text);
   } else if (b.action === 'pin' || b.action === 'archive') {
@@ -649,7 +674,7 @@ var $=function(t,a){var e=document.createElement(t);a=a||{};Object.keys(a).forEa
 var PEOPLE=['Nichola','Fernanda','Dhara'],OWNERS=PEOPLE.concat(['Team']),DAYN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 var D={checklist:[],checks:{},todos:[],todolog:[],checklog:[],snaps:{}};
 var WHO='';try{WHO=localStorage.getItem('ts_who')||''}catch(e){}
-var TABS=[['home','Team home'],['today','Today'],['eod','End of day'],['sales','Daily sales'],['profit','Profit'],['breakeven','Breakeven'],['web','Website & social'],['actions','Actions'],['numbers','Numbers'],['monthend','Month end'],['lists','Checklists'],['mlist','Member list'],['member','Member actions'],['stock','Synergie stock'],['updates','Updates'],['templates','Templates'],['roster','Staff schedule'],['hr','HR'],['ob','Welcome'],['obteam','Meet the team'],['obexp','Expectations'],['obled','MediLUX LED training'],['obedu','Ongoing education'],['history','History']];
+var TABS=[['home','Team home'],['today','Today'],['eod','End of day'],['sales','Daily sales'],['profit','Profit'],['breakeven','Breakeven'],['web','Website & social'],['actions','Actions'],['numbers','Numbers'],['monthend','Month end'],['lists','Checklists'],['mlist','Member list'],['member','Member actions'],['stock','Synergie stock'],['updates','Updates'],['month','Month overview'],['templates','Templates'],['roster','Staff schedule'],['hr','HR'],['ob','Welcome'],['obteam','Meet the team'],['obexp','Expectations'],['obled','MediLUX LED training'],['obedu','Ongoing education'],['history','History']];
 function tab(){var h=(location.hash||'').replace('#','');if(h==='today')return 'home';return TABS.some(function(t){return t[0]===h})?h:'home'}
 function aestToday(){return new Date(Date.now()+36000000).toISOString().slice(0,10)}
 function nice(ds){return new Date(ds+'T00:00:00Z').toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})}
@@ -1750,6 +1775,7 @@ var APPS=[
  {k:'tpl',n:'Templates',tabs:['templates'],c:'#7b6a5a',g:'<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/>'},
  {k:'his',n:'History',tabs:['history'],c:'#5c534b',g:'<circle cx="12" cy="12" r="7.5"/><path d="M12 8v4.5l3 2"/>'},
  {k:'upd',n:'Updates',tabs:['updates'],c:'#9c6b43',g:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5h4"/>'},
+ {k:'mon',n:'Month overview',tabs:['month'],c:'#C0567E',g:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h2M14 14h2M8 17h2"/>'},
  {k:'rs',n:'Schedule',tabs:['roster'],c:'#4f6a6b',g:'<rect x=\"4\" y=\"5.5\" width=\"16\" height=\"14\" rx=\"2.5\"/><path d=\"M4 10h16M8.5 3.5v4M15.5 3.5v4M8 14h3\"/>'},
  {k:'hr',n:'HR',tabs:['hr'],c:'#6b4f3a',g:'<circle cx=\"9\" cy=\"9\" r=\"2.6\"/><circle cx=\"16\" cy=\"10\" r=\"2.2\"/><path d=\"M4 18c.6-2.6 2.6-4 5-4s4.4 1.4 5 4M14.5 17.5c.4-1.7 1.6-2.7 3-2.7s2.6 1 3 2.6\"/>'},
  {k:'appr',n:'Social approvals',tabs:['_appr'],url:'https://claude.ai/artifact/JNmfyvwRN7Ugd4oshZ9BrF',c:'#7a5a3c',g:'<rect x=\"4.5\" y=\"4.5\" width=\"15\" height=\"15\" rx=\"4\"/><path d=\"M8.5 12.2l2.4 2.3 4.6-5\"/>'},
@@ -1765,7 +1791,7 @@ function daysLate(t,ds){return t.due&&t.due<ds?Math.round((Date.parse(ds)-Date.p
 function isStale(t,ds){return !t.done&&!t.urgent&&!/^urgent\b/i.test(t.text||'')&&daysLate(t,ds)>14}
 function isUrgent(t,ds){var l=daysLate(t,ds);return !t.done&&(t.urgent||/^urgent\b/i.test(t.text||'')||(l>0&&l<=14))}
 function urgentReason(t,ds){if(t.due&&t.due<ds){var n=Math.round((Date.parse(ds)-Date.parse(t.due))/864e5);return 'Overdue by '+n+' day'+(n===1?'':'s')}return 'Marked urgent'}
-function liveNote(x,td){return !x.archived&&(!x.until||x.until>=td)}
+function liveNote(x,td){return !x.archived&&(!x.until||x.until>=td)&&(!x.from||x.from<=td)}
 function loadUpdates(){if(D.updates||D._updLoading)return;D._updLoading=1;fetch('/api/updates',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'get'})}).then(function(r){return r.json()}).then(function(j){D.updates=j.updates||{};D._updLoading=0;render()}).catch(function(){D._updLoading=0})}
 function updSave(body){return post('/api/updates',body).then(function(j){if(j.updates){D.updates=j.updates;render()}})}
 function secHead(title,right){return $('div',{class:'sh'},$('h3',{},title),right||null)}
@@ -1932,6 +1958,101 @@ function homeApps(){var c=$('section',{class:'hs',id:'h-apps'});c.appendChild(se
   g.appendChild($('a',a.url?{class:'app',href:a.url,target:'_blank',rel:'noopener'}:{class:'app',href:'#'+a.tabs[0]},ic,$('span',{class:'an'},a.n)))});
  c.appendChild(g);return c}
 
+/* Month overview: offers (from Updates), events, campaigns, closures, reminders, public holidays and key dates, three months ahead */
+var MON_HOL=[['2026-12-24','Christmas Eve'],['2026-12-25','Christmas Day'],['2026-12-26','Boxing Day'],['2026-12-28','Boxing Day holiday'],['2027-01-01','New Year’s Day'],['2027-01-26','Australia Day'],['2027-03-26','Good Friday'],['2027-03-27','Day after Good Friday'],['2027-03-28','Easter Sunday'],['2027-03-29','Easter Monday'],['2027-04-26','Anzac Day holiday'],['2027-05-03','Labour Day'],['2027-10-04','King’s Birthday'],['2027-12-24','Christmas Eve'],['2027-12-25','Christmas Day'],['2027-12-26','Boxing Day'],['2027-12-27','Christmas Day holiday'],['2027-12-28','Boxing Day holiday']];
+var MON_KEY=[['2026-12-31','New Year’s Eve'],['2027-02-14','Valentine’s Day'],['2027-03-08','International Women’s Day'],['2027-04-25','Anzac Day'],['2027-05-09','Mother’s Day'],['2027-05-12','International Nurses Day'],['2027-09-05','Father’s Day'],['2027-10-10','World Mental Health Day'],['2027-11-26','Black Friday']];
+var MON_KIND={offer:['🏷️ Offer','#D9468F'],event:['🎉 Event','#2E9E5B'],campaign:['📣 Campaign or post','#0EA5B7'],closed:['🔒 Clinic closed','#D64545'],reminder:['⏰ Reminder','#64748B'],holiday:['🇦🇺 Public holiday','#E0A800'],keydate:['⭐ Key date','#3B82F6']};
+var monSel=null;
+function monCss(){if(document.getElementById('moncss'))return;var s=document.createElement('style');s.id='moncss';s.textContent=[
+'.mon{display:grid;gap:14px}.mon .card{margin:0}',
+'.mon-leg{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;margin:4px 0 2px}.mon-leg span{display:inline-flex;align-items:center;gap:6px}.mon-dot{width:13px;height:13px;border-radius:4px;display:inline-block}',
+'.mon-h{font-size:16px;font-weight:600;margin:0 0 8px;color:var(--choc)}',
+'.mon-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}',
+'.mon-w{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);text-align:center;padding:2px 0}',
+'.mon-c{min-height:86px;border:1px solid var(--line);border-radius:8px;padding:3px;display:flex;flex-direction:column;gap:2px;min-width:0;background:#fff}',
+'.mon-x{border:0;background:transparent}.mon-today{outline:2px solid var(--bronze);outline-offset:-1px}.mon-past{opacity:.5}.mon-closed{background:#fbeaea}',
+'.mon-d{font-size:11px;color:var(--mute);font-weight:500}',
+'.mon-e{font-size:11.5px;line-height:1.3;color:var(--choc);border-left:5px solid;border-radius:4px;padding:2px 4px;font-weight:600;overflow:hidden;overflow-wrap:break-word;cursor:pointer}',
+'.mon-e.sel{outline:2px solid var(--bronze)}.mon-bar{height:7px;padding:0;border-left-width:0;border-radius:3px}',
+'.mon-li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:14px;cursor:pointer}.mon-li:first-child{border-top:0}',
+'.mon-li .bar{flex:0 0 5px;align-self:stretch;border-radius:3px}.mon-li .dt{min-width:118px;color:var(--mute);font-size:13px}.mon-li .tx{flex:1;min-width:0}',
+'.mon-mo{font-weight:600;font-size:15px;margin:14px 0 2px;color:var(--choc)}',
+'.mon-sel{border:2px solid var(--bronze)}.mon-f{display:grid;gap:8px}.mon-f .r{display:flex;gap:8px;flex-wrap:wrap}.mon-f .r>*{flex:1;min-width:140px}',
+'.mon-f input,.mon-f select,.mon-f textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%;box-sizing:border-box}',
+'.mon-run{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.mon-run .it{border-left:5px solid #D9468F;background:#fff;border-radius:8px;padding:8px 10px}',
+'.mon-cal{display:grid;gap:22px}.mon-list{display:none}',
+'@media (max-width:640px){.mon-cal{display:none}.mon-list{display:block}}'].join('');document.head.appendChild(s)}
+function monAddDays(ds,n){return new Date(Date.parse(ds+'T00:00:00Z')+n*864e5).toISOString().slice(0,10)}
+function monShort(ds){return new Date(ds+'T00:00:00Z').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})}
+function monItems(winEnd){var out=[];
+ MON_HOL.forEach(function(h){out.push({key:'h:'+h[0],date:h[0],title:h[1],kind:'holiday',auto:1})});
+ MON_KEY.forEach(function(h){out.push({key:'k:'+h[0],date:h[0],title:h[1],kind:'keydate',auto:1})});
+ (D.cal||[]).forEach(function(e){out.push({key:'c:'+e.id,id:e.id,src:'cal',date:e.date,end:e.end||'',time:e.time||'',title:e.title,kind:e.kind||'event',note:e.note||'',by:e.by})});
+ var U=D.updates||{};(U.offers||[]).forEach(function(o){if(o.archived)return;var st=o.from||new Date((o.at||Date.now())+36e6).toISOString().slice(0,10);var lines=String(o.text||'').split('\n');
+  out.push({key:'o:'+o.id,id:o.id,src:'offer',date:st,end:o.until||'',open:!o.until,showEnd:o.until||winEnd,title:lines[0].slice(0,90),note:lines.slice(1).join(' ').trim(),full:o.text,kind:'offer',by:o.by,from:o.from||''})});
+ out.forEach(function(e){if(!e.showEnd)e.showEnd=e.end||e.date});
+ return out.sort(function(a,b){return (a.date+(a.time||'')).localeCompare(b.date+(b.time||''))})}
+function monSave(url,body){if(!needWho())return;post(url,body).then(function(j){if(j.cal)D.cal=j.cal;if(j.updates)D.updates=j.updates;if(j.cal||j.updates){monSel=null;render()}})}
+function monView(){return monthView()}
+function monthView(){monCss();loadUpdates();var w=$('div',{class:'mon'});
+ if(!D.updates){w.appendChild($('div',{class:'card'},$('div',{class:'empty'},'Loading...')));return w}
+ var td=aestToday(),y=+td.slice(0,4),m=+td.slice(5,7)-1;
+ var winEnd=new Date(Date.UTC(y,m+3,0)).toISOString().slice(0,10),winStart=td.slice(0,7)+'-01';
+ var items=monItems(winEnd);
+ var head=$('div',{class:'card'},$('h2',{},'Month overview'),$('div',{class:'note',style:'font-size:13px;margin-top:0'},'Offers, events, campaigns, closures and key dates for the next three months. Anything that runs over several days shows its name on the first day and each Monday, then a coloured line. Tap anything to see it or change it. Offers added here also show under Current offers on the team home.'),
+  $('div',{class:'mon-leg'},Object.keys(MON_KIND).map(function(k){return $('span',{},$('span',{class:'mon-dot',style:'background:'+MON_KIND[k][1]}),MON_KIND[k][0])})));
+ w.appendChild(head);
+ // running now
+ var run=items.filter(function(e){return e.kind==='offer'&&e.date<=td&&(!e.end||e.end>=td)});
+ var soon=items.filter(function(e){return e.kind==='offer'&&e.date>td&&e.date<=winEnd});
+ var rc=$('div',{class:'card'},$('h2',{},'🏷️ Offers running now'));
+ if(!run.length)rc.appendChild($('div',{class:'empty'},'No offers running today.'));
+ else{var g=$('div',{class:'mon-run'});run.forEach(function(e){g.appendChild($('div',{class:'it'},$('div',{style:'font-weight:600'},e.title),$('div',{class:'note',style:'margin-top:2px'},e.end?'Ends '+monShort(e.end):'No end date set')))});rc.appendChild(g)}
+ if(soon.length){rc.appendChild($('div',{style:'font-weight:600;margin-top:12px'},'Starting soon'));soon.forEach(function(e){rc.appendChild($('div',{style:'margin-top:4px'},'• '+e.title+' (from '+monShort(e.date)+(e.end?' to '+monShort(e.end):'')+')'))})}
+ w.appendChild(rc);
+ // selected item
+ if(monSel){var cur=items.filter(function(e){return e.key===monSel})[0];if(cur)w.appendChild(monDetail(cur));else monSel=null}
+ // calendars
+ var pad=function(n){return (n<10?'0':'')+n};
+ function chip(e,ds){var k=MON_KIND[e.kind]||MON_KIND.event;var cont=ds!==e.date&&ds.slice(8)!=='01'&&new Date(ds+'T00:00:00Z').getUTCDay()!==1;var el=cont?$('div',{class:'mon-e mon-bar'+(monSel===e.key?' sel':''),style:'background:'+k[1]+'99;border-left-color:'+k[1],title:k[0]+': '+e.title}):$('div',{class:'mon-e'+(monSel===e.key?' sel':''),style:'border-left-color:'+k[1]+';background:'+k[1]+'26',title:k[0]+': '+e.title},(e.time?e.time+' ':'')+e.title);
+  el.addEventListener('click',function(){monSel=monSel===e.key?null:e.key;render();window.scrollTo({top:0,behavior:'smooth'})});return el}
+ function month(yy,mm){var first=new Date(Date.UTC(yy,mm,1)),days=new Date(Date.UTC(yy,mm+1,0)).getUTCDate(),lead=(first.getUTCDay()+6)%7,cells=[],i,d;
+  for(i=0;i<lead;i++)cells.push($('div',{class:'mon-c mon-x'}));
+  for(d=1;d<=days;d++){var ds=yy+'-'+pad(mm+1)+'-'+pad(d);var evs=items.filter(function(e){return e.date<=ds&&e.showEnd>=ds});
+   cells.push($('div',{class:'mon-c'+(ds===td?' mon-today':'')+(ds<td?' mon-past':'')+(evs.some(function(e){return e.kind==='closed'})?' mon-closed':'')},$('div',{class:'mon-d'},String(d)),evs.map(function(e){return chip(e,ds)})))}
+  return $('div',{},$('h3',{class:'mon-h'},first.toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'UTC'})),$('div',{class:'mon-g'},['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(x){return $('div',{class:'mon-w'},x)}),cells))}
+ var cal=$('div',{class:'mon-cal'});for(var i=0;i<3;i++){var mm=(m+i)%12,yy=y+Math.floor((m+i)/12);cal.appendChild(month(yy,mm))}
+ // phone list
+ var list=$('div',{class:'mon-list'}),lastMo='';
+ items.filter(function(e){return e.showEnd>=winStart&&e.date<=winEnd}).forEach(function(e){var mo=new Date((e.date<winStart?winStart:e.date)+'T00:00:00Z').toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'UTC'});if(mo!==lastMo){list.appendChild($('div',{class:'mon-mo'},mo));lastMo=mo}
+  var k=MON_KIND[e.kind]||MON_KIND.event;var li=$('div',{class:'mon-li'+(e.showEnd<td?' mon-past':'')},$('span',{class:'bar',style:'background:'+k[1]}),$('span',{class:'dt'},monShort(e.date)+(e.end&&e.end!==e.date?' to '+monShort(e.end):'')),$('span',{class:'tx'},$('b',{},e.title),e.time?' · '+e.time:'',$('div',{class:'note',style:'margin-top:2px'},k[0])));
+  li.addEventListener('click',function(){monSel=monSel===e.key?null:e.key;render();window.scrollTo({top:0,behavior:'smooth'})});list.appendChild(li)});
+ w.appendChild($('div',{class:'card'},cal,list));
+ w.appendChild(monAddForm());
+ return w}
+function monAddForm(){var f=function(t,ph){return $('input',{type:t,placeholder:ph||''})};
+ var ti=f('text','What is it? e.g. 20% off LED packs'),ki=$('select',{},['offer','event','campaign','closed','reminder'].map(function(k){return $('option',{value:k},MON_KIND[k][0])})),d1=f('date'),d2=f('date'),tm=f('text','Time (optional)'),no=f('text','Details (optional)');
+ return $('div',{class:'card'},$('h2',{},'➕ Add to the month'),$('form',{class:'mon-f',onsubmit:function(e){e.preventDefault();if(!ti.value.trim()||!d1.value){alert('Add what it is and a start date');return}
+   if(d2.value&&d2.value<d1.value){alert('The end date is before the start date');return}
+   if(ki.value==='offer')monSave('/api/updates',{action:'add',list:'offers',text:ti.value.trim()+(no.value.trim()?'\n'+no.value.trim():''),from:d1.value,until:d2.value});
+   else monSave('/api/calendar',{action:'add',title:ti.value,kind:ki.value,date:d1.value,end:d2.value,time:tm.value,note:no.value})}},
+  $('div',{class:'r'},ti,ki),$('div',{class:'r'},$('label',{class:'note',style:'margin:0'},'Starts',d1),$('label',{class:'note',style:'margin:0'},'Ends (optional)',d2),tm),no,
+  $('div',{},$('button',{class:'b',type:'submit'},'Add'))))}
+function monDetail(e){var k=MON_KIND[e.kind]||MON_KIND.event;var c=$('div',{class:'card mon-sel'},$('div',{style:'display:flex;justify-content:space-between;gap:10px;align-items:baseline'},$('h2',{style:'margin:0'},e.title),$('button',{class:'b ghost sm',type:'button',onclick:function(){monSel=null;render()}},'Close')),
+  $('div',{class:'note',style:'font-size:13px'},k[0]+' · '+monShort(e.date)+(e.end&&e.end!==e.date?' to '+monShort(e.end):(e.open?' · no end date':''))+(e.time?' · '+e.time:'')+(e.by?' · added by '+e.by:'')),
+  e.note?$('div',{style:'margin-top:6px;white-space:pre-wrap'},e.note):null);
+ if(e.auto){c.appendChild($('div',{class:'note'},'Added automatically. Public holidays are from the Queensland Government list.'));return c}
+ var d1=$('input',{type:'date',value:e.from||e.date}),d2=$('input',{type:'date',value:e.end||''}),ti=$('input',{type:'text',value:e.src==='offer'?(e.full||e.title):e.title}),tm=$('input',{type:'text',value:e.time||'',placeholder:'Time (optional)'}),no=$('input',{type:'text',value:e.src==='offer'?'':e.note,placeholder:'Details (optional)'});
+ if(e.src==='offer')ti=$('textarea',{rows:'2'},e.full||e.title);
+ var ki=$('select',{},['event','campaign','closed','reminder'].map(function(x){return $('option',{value:x},MON_KIND[x][0])}));ki.value=e.kind;
+ c.appendChild($('details',{style:'margin-top:10px'},$('summary',{style:'cursor:pointer;color:var(--bronze)'},'Change it'),$('form',{class:'mon-f',style:'margin-top:8px',onsubmit:function(ev){ev.preventDefault();if(!ti.value.trim()||!d1.value){alert('Add what it is and a start date');return}if(d2.value&&d2.value<d1.value){alert('The end date is before the start date');return}
+   if(e.src==='offer')monSave('/api/updates',{action:'edit',id:e.id,text:ti.value,from:d1.value,until:d2.value});
+   else monSave('/api/calendar',{action:'edit',id:e.id,title:ti.value,kind:ki.value,date:d1.value,end:d2.value,time:tm.value,note:no.value})}},
+  ti,e.src==='offer'?null:ki,$('div',{class:'r'},$('label',{class:'note',style:'margin:0'},'Starts',d1),$('label',{class:'note',style:'margin:0'},'Ends (optional)',d2),e.src==='offer'?null:tm),e.src==='offer'?null:no,
+  $('div',{},$('button',{class:'b',type:'submit'},'Save changes')))));
+ c.appendChild($('div',{style:'margin-top:10px'},$('button',{class:'b ghost sm',type:'button',onclick:function(){if(!confirm('Remove '+e.title+'?'))return;if(e.src==='offer')monSave('/api/updates',{action:'delete',id:e.id});else monSave('/api/calendar',{action:'remove',id:e.id})}},'Remove')));
+ return c}
+
 function homeView(){var ds=aestToday(),w=$('div',{class:'home'});
  w.appendChild(homeApps());w.appendChild(homeGlance(ds));w.appendChild(homeUpdates(ds));w.appendChild(homeUrgent(ds));w.appendChild(homeTasks(ds));return w}
 function marketingLinks(){return $('div',{class:'card',style:'margin-bottom:14px'},$('h2',{},'Approvals and creative'),
@@ -1939,7 +2060,7 @@ function marketingLinks(){return $('div',{class:'card',style:'margin-bottom:14px
  $('div',{class:'row'},$('div',{class:'t'},$('a',{href:'https://claude.ai/artifact/UvWcH7PuZTdDCaCL8KNFd8',target:'_blank',rel:'noopener',class:'lnk'},'Founder (Nichola) social approvals'))),
  $('div',{class:'row'},$('div',{class:'t'},$('a',{href:'https://claude.ai/artifact/QaGAfMKPetJvKxE3eS19WT',target:'_blank',rel:'noopener',class:'lnk'},'Creative Studio'))))}
 
-function render(){bar();tsvInit();setTimeout(msBar,0);var v=document.getElementById('view');v.textContent='';var t=tab();v.appendChild(t==='home'?homeView():t==='today'?todayView():t==='actions'?actionsView():t==='numbers'?numbersView():t==='monthend'?monthEndView():t==='lists'?listsView():t==='updates'?updatesView():t==='mlist'?memberListView():t==='member'?memberActionsView():t==='templates'?templatesView():t==='eod'?eodView():t==='profit'?profitView():t==='breakeven'?beView():t==='web'?(function(){var w=$('div',{});w.appendChild(marketingLinks());w.appendChild(mkView());return w})():t==='sales'?dsView():t==='roster'?rsView():t==='hr'?hrView():t==='stock'?stockView():t.slice(0,2)==='ob'?obView(t):historyView())}
+function render(){bar();tsvInit();setTimeout(msBar,0);var v=document.getElementById('view');v.textContent='';var t=tab();v.appendChild(t==='home'?homeView():t==='today'?todayView():t==='actions'?actionsView():t==='numbers'?numbersView():t==='monthend'?monthEndView():t==='lists'?listsView():t==='updates'?updatesView():t==='mlist'?memberListView():t==='member'?memberActionsView():t==='templates'?templatesView():t==='eod'?eodView():t==='profit'?profitView():t==='breakeven'?beView():t==='web'?(function(){var w=$('div',{});w.appendChild(marketingLinks());w.appendChild(mkView());return w})():t==='sales'?dsView():t==='roster'?rsView():t==='hr'?hrView():t==='stock'?stockView():t==='month'?monthView():t.slice(0,2)==='ob'?obView(t):historyView())}
 function load(){return fetch('/api/data').then(function(r){if(r.status===401){location.reload();return null}return r.json()}).then(function(d){if(!d)return;D=d;D.checklist=D.checklist||[];D.checks=D.checks||{};D.todos=D.todos||[];D.todolog=D.todolog||[];D.checklog=D.checklog||[];D.snaps=D.snaps||{};
  var bits=[];['money','leads','members'].forEach(function(k){if(D.snaps[k]&&D.snaps[k].updated)bits.push(k+' '+fmtT(D.snaps[k].updated))});document.getElementById('status').textContent=bits.length?'Numbers updated: '+bits.join(' / '):'Numbers not connected yet';render()})}
 window.addEventListener('hashchange',render);load();
@@ -2976,7 +3097,7 @@ export default {
     }
     if (url.pathname === '/api/data') {
       const [checklist, checks, todos, todolog, checklog, money, leads, members, ops, merr, xero, xerr, mextra] = await Promise.all(['checklist', 'checks', 'todos', 'todolog', 'checklog', 'snap_money', 'snap_leads', 'snap_members', 'snap_ops', 'momence_err', 'snap_xero', 'xero_err', 'month_extra'].map((k) => getJSON(env, k)));
-      return Response.json({ nlideas: (await getJSON(env, 'nlideas')) || [], checklist: checklist || [], checks: checks || {}, todos: todos || [], todolog: todolog || [], checklog: checklog || [], snaps: { money, leads, members, ops, xero }, momErr: merr || null, xeroErr: xerr || null, monthExtra: mextra || {}, xeroReady: !!(env.XERO_CLIENT_ID && env.XERO_CLIENT_SECRET) }, { headers: { 'cache-control': 'no-store' } });
+      return Response.json({ cal: (await getJSON(env, 'tsa_calendar')) || [], nlideas: (await getJSON(env, 'nlideas')) || [], checklist: checklist || [], checks: checks || {}, todos: todos || [], todolog: todolog || [], checklog: checklog || [], snaps: { money, leads, members, ops, xero }, momErr: merr || null, xeroErr: xerr || null, monthExtra: mextra || {}, xeroReady: !!(env.XERO_CLIENT_ID && env.XERO_CLIENT_SECRET) }, { headers: { 'cache-control': 'no-store' } });
     }
     if (url.pathname === '/momence/connect') {
       if (!env.MOMENCE_CLIENT_ID || !env.MOMENCE_CLIENT_SECRET) return new Response('Momence client id or secret is missing in Cloudflare.', { status: 400 });
@@ -3070,6 +3191,7 @@ export default {
     if (url.pathname === '/api/marketing' && request.method === 'POST') return handleMarketing(request, env);
     if (url.pathname === '/api/memberlist' && request.method === 'POST') return handleMemberList(request, env);
     if (url.pathname === '/api/updates' && request.method === 'POST') return handleUpdates(request, env);
+    if (url.pathname === '/api/calendar' && request.method === 'POST') return handleTsaCalendar(request, env);
     if (url.pathname === '/api/synergie' && request.method === 'POST') return handleSynergie(request, env);
     if (url.pathname === '/api/spots' && request.method === 'POST') return handleSpots(request, env);
     if (url.pathname === '/api/todos' && request.method === 'POST') return handleTodos(request, env);
