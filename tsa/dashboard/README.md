@@ -10,5 +10,5 @@ Rules:
 - Deploying: direct API uploads from the dash are blocked by Cloudflare's security check (Dec 2026); paste the full code into the dashboard's own code editor and press Deploy, then confirm the live content matches.
 - How to pull it: write the live script (Cloudflare API content/v2) to KV key `src_backup` with a fresh one-time `src_tok`, then GET `/internal/src-backup?t=<token>`. The token is deleted on use.
 
-Last synced with live: 9 Dec 2026 (Newsletter ideas card at the top of the to-do list; ideas stored in KV key `nlideas`, route /api/nlideas).
+Last synced with live: 10 Dec 2026, version 120 (Month overview app: offers from Updates plus events, campaigns, closures and reminders in KV key `tsa_calendar`, route /api/calendar; offers can carry a `from` start date).
 SHA-256 of worker.js at that sync: 3abc2cfb814d6e0e034331ae20101ec5a894f69c74a2b8f8b86c6322aed3bfb3
