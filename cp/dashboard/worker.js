@@ -2458,8 +2458,8 @@ async function handleRoster(body, env) {
     const typeName = String(body.type || row.style || '');
     const classId = map.types[typeName];
     if (!classId) return Response.json({ error: 'Choose the ClubReady class type first' }, { status: 400 });
-    const tr = row.instructor && !row.cover ? map.trainers[firstName(row.instructor)] : null;
-    if (row.instructor && !row.cover && !tr) return Response.json({ error: 'ClubReady does not know ' + row.instructor + ' as an instructor yet. Add the class in ClubReady by hand this time.' }, { status: 400 });
+    const tr = !body.noTrainer && row.instructor && !row.cover ? map.trainers[firstName(row.instructor)] : null;
+    if (!body.noTrainer && row.instructor && !row.cover && !tr) return Response.json({ error: 'ClubReady does not know ' + row.instructor + ' as an instructor yet. Add the class in ClubReady by hand this time.' }, { status: 400 });
     const fresh = await instrSync(env, true);
     if (fresh.crError) return Response.json({ error: 'Could not read ClubReady just now, so nothing was added. Try again shortly.' }, { status: 503 });
     if ((fresh.cr || []).some((c) => c.date === row.date && c.start === row.start)) return Response.json({ error: 'ClubReady already has a class at that time, so nothing was added.' }, { status: 409 });
