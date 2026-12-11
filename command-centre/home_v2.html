@@ -372,6 +372,7 @@ makeTap($("r3"),"goal",goal?goal.id:"","Open goals");
    {n:"Beyond the Method",ic:G.btm,c:"var(--btm)",href:"https://claude.ai/artifact/UgMHDWkN48qPp5xmXcvoep",badge:count("btm"),biz:"btm"},
    {n:"BTM HQ",ic:'<svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="2"/><path d="M9 7V5h6v2M4 12h16"/></svg>',c:"var(--btm)",href:"https://claude.ai/artifact/TrEfA3uKsUeJvGpRRL94qd"},
 {n:"Personal",ic:G.home,c:"var(--personal)",href:"https://claude.ai/artifact/6Nn5PUNt2d1HRpUCzSe5hw"},
+   {n:"Founder Studio",ic:'<svg viewBox="0 0 24 24"><rect x="3.5" y="7" width="17" height="12.5" rx="2.5"/><path d="M8.5 7l1.6-2.5h3.8L15.5 7"/><circle cx="12" cy="13.2" r="3.3"/></svg>',c:"var(--founder)",href:"https://claude.ai/artifact/CdkQw4GodKEJYCfNi79VPv"},
    {n:"Approvals",ic:G.desk,c:"var(--bronze)",sheet:"desk",badge:deskNeeds()},
    {n:"Automations",ic:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',c:"var(--slate)",sheet:"auto"},
    {n:"Marketing & Ads",ic:G.ads,c:"var(--gold)",href:"https://claude.ai/artifact/9GBRyUMdAUTxSQKivbRnbz"},
@@ -389,7 +390,7 @@ makeTap($("r3"),"goal",goal?goal.id:"","Open goals");
    tsa:[pick("Third Space","Team dashboard"),pick("Finance HQ"),pick("Marketing & Ads"),pick("Sales & Funnels"),pick("Creative Studio"),pick("Knowledge base")].filter(Boolean),
    gym:[pick("Creative Studio"),pick("Knowledge base")].filter(Boolean),
    btm:[pick("Beyond the Method","Teaching hub"),pick("BTM HQ"),pick("Creative Studio"),pick("Knowledge base")].filter(Boolean)};
-  const T=["Club Pilates","Third Space","Gymtechs","Beyond the Method"].map(n=>{const t=by(n);return {n:t.n,ic:t.ic,c:t.c,badge:t.badge,hub:t.biz}}).concat([by("Personal"),by("Approvals"),by("Automations")]);
+  const T=["Club Pilates","Third Space","Gymtechs","Beyond the Method"].map(n=>{const t=by(n);return {n:t.n,ic:t.ic,c:t.c,badge:t.badge,hub:t.biz}}).concat([by("Personal"),by("Founder Studio"),by("Approvals"),by("Automations")]);
   $("tiles").innerHTML=T.map((t,i)=>{
     const inner='<span class="ic" style="background:'+t.c+'">'+t.ic+'</span>'+(t.badge?'<span class="badge" aria-label="'+t.badge+' open">'+t.badge+'</span>':'')+'<span>'+esc(t.n)+'</span>'+(t.soon?'<span class="s">Not built yet</span>':'');
     if(t.soon) return '<div class="tile soon" aria-disabled="true">'+inner+'</div>';
